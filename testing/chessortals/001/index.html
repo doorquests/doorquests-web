@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Pvnoh4pdaaARdct2OpOUhYjRVoV98QpfbWgJjUFC1XU='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-x9NM5oU631qLb1oF8Q+6sWIgFZbu8psD3tL7Nx4SC9g='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="Chessortals Door #001 — The Foundations of Chess. An interactive academy that teaches a complete beginner to play chess. R3 candidate for independent qualification · not yet accepted or published.">
+<meta name="description" content="Chessortals Door #001 — The Foundations of Chess. An interactive academy that teaches a complete beginner to play chess. R4 candidate for independent qualification · not yet accepted or published.">
 <meta name="doorquests:collection" content="Chessortals">
 <meta name="doorquests:door" content="001">
-<meta name="doorquests:revision" content="R3">
+<meta name="doorquests:revision" content="R4">
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAASklEQVR42mPgFzOhKWIYtWDUAvpYcHNLIFZEHQtwmU6kHQyUmE6MHQNqATGmE7RjJFggphgFR7hERi0YtWDUglELRi0YbRcNtAUAzTZ75+m6JYwAAAAASUVORK5CYII=">
 <title>The Foundations of Chess — Chessortals Door #001 — DoorQuests</title>
 <style>
@@ -182,6 +182,8 @@ html.nomotion *,html.nomotion *::before,html.nomotion *::after{animation:none!im
 @page{margin:1.2cm}
 @media print{html,body{height:auto!important;min-height:0!important;margin:0!important;padding:0!important}body{background:#fff;color:#000;display:block}body>*{display:none!important}#cert-print{display:block!important;padding:1.4cm 1.2cm;text-align:center;border:6px double #8a6a14;margin:0;font-family:Georgia,serif;color:#111;break-inside:avoid;page-break-inside:avoid;break-after:avoid;page-break-after:avoid}#cert-print p{margin:0 0 .7em}#cert-print h1{color:#111;font-size:22pt;letter-spacing:.05em}#cert-print h2{color:#6b5210}#cert-print .cl{font-style:italic;margin:1.2em auto;max-width:30em}}
 @media(max-width:420px){main{padding:.7rem .35rem 1.5rem}.card{padding:.8rem .75rem}h1{font-size:1.4rem}:root{--bs:min(97vw,560px)}}
+/* ---- R4: opponent picker ---- */
+.oppf{margin:.7rem 0;max-width:34rem}.oppf .opt{min-height:40px}.oppf p{margin:.4rem 0 0}.oppnow{margin:.6rem 0 .3rem}
 /* ---- R2: answer panel for scored questions ---- */
 .stage.scored{grid-template-areas:"w" "b" "c" "s"}
 .stage>.ans{grid-area:c}
@@ -290,7 +292,7 @@ html.nomotion *,html.nomotion *::before,html.nomotion *::after{animation:none!im
 <div id="live" class="sr" aria-live="polite" aria-atomic="true"></div>
 <dialog id="dlg"></dialog>
 <div id="cert-print"></div>
-<footer>Chessortals Door #001 · R3 candidate for independent qualification — not yet accepted or published · Created by The Axiom Continuum.<br>Choose Your Path. Find the Truth. Unlock the Impossible.</footer>
+<footer>Chessortals Door #001 · R4 candidate for independent qualification — not yet accepted or published · Created by The Axiom Continuum.<br>Choose Your Path. Find the Truth. Unlock the Impossible.</footer>
 <script>(function(){
 "use strict";
 /* Chessortals rules engine — original code written for DoorQuests. No third-party code. R1: move generation unchanged from R0; claimAfter() added. */
@@ -848,6 +850,66 @@ var CX = (function () {
 })();
 
 
+/* Chessortals Door #001 — opponent levels (R4).
+   The rules engine (engine.js) is untouched: this file only decides WHICH legal move the Academy Guardian plays, using the engine's own
+   move list and look-ahead. Every move returned comes from g.moves() for the current position, so play is always legal. No level is told to
+   lose, no result is scripted and no position is altered: weaker levels are weaker because they notice less, as a learner does.
+
+   How a move is chosen at a fallible level (1 to 4):
+     1. Notice.  Each legal move is noticed or not, with one chance for captures and one for quiet moves. At least one move is always noticed.
+     2. Whim.    Sometimes a noticed move is simply played without weighing it.
+     3. Look.    Otherwise one way of looking is drawn for this turn:
+                   'grab'  — judges the position straight after its own move: sees what it takes, not what can be taken back;
+                   'trade' — also follows captures through, so it sees a plain recapture, but not a quiet threat such as a mate or a fork;
+                   'reply' — looks at every reply to its move (the look-ahead the R3 Guardian used).
+     4. Waver.   A small random amount is added to each score, and the best-looking move is played.
+   A forced mate found by the chosen way of looking is always played.
+
+   Level 5 calls the R3 function CX.guardianMove unchanged; it is the regression reference. */
+var OPP = (function () {
+  var LEVELS = [
+    { id: 'beginner',    n: 1, name: 'Beginner',             look: { grab: 0.60, trade: 0.30, reply: 0.10 }, seeCap: 0.70, seeQuiet: 0.75, whim: 0.22, waver: 240 },
+    { id: 'apprentice',  n: 2, name: 'Apprentice',           look: { grab: 0.30, trade: 0.45, reply: 0.25 }, seeCap: 0.85, seeQuiet: 0.90, whim: 0.10, waver: 180 },
+    { id: 'novice',      n: 3, name: 'Novice',               look: { grab: 0.08, trade: 0.42, reply: 0.50 }, seeCap: 0.95, seeQuiet: 0.97, whim: 0.05, waver: 120 },
+    { id: 'challenger',  n: 4, name: 'Challenger',           look: { grab: 0.00, trade: 0.25, reply: 0.75 }, seeCap: 1.00, seeQuiet: 1.00, whim: 0.03, waver: 80 },
+    { id: 'grandmaster', n: 5, name: 'Grandmaster Guardian', r3: true }
+  ];
+  var BY = {}; LEVELS.forEach(function (l) { BY[l.id] = l; });
+  var LEGACY = 'grandmaster'; // games saved or recorded before R4 were played against this behaviour
+
+  function grabList(g, ms) { // score straight after the move, from the mover's side
+    var us = g.turn, out = [], i, s, st;
+    for (i = 0; i < ms.length; i++) {
+      g.make(ms[i]); st = g.status();
+      s = st.reason === 'checkmate' ? CX.MATE - 1 : st.over ? 0 : (us === 'w' ? 1 : -1) * CX.evalWhite(g);
+      g.undo(); out.push({ m: ms[i], score: s });
+    }
+    return out;
+  }
+  function same(a, b) { return a.from === b.from && a.to === b.to && (a.promo || null) === (b.promo || null); }
+
+  function move(g, id, rnd) {
+    var L = BY[id] || BY[LEGACY]; rnd = rnd || Math.random;
+    if (L.r3) return CX.guardianMove(g, rnd);
+    var all = g.moves(), seen, i, r, how, list, top = null, topS = -Infinity, s;
+    if (!all.length) return null;
+    seen = all.filter(function (m) { return rnd() < (m.cap ? L.seeCap : L.seeQuiet); });
+    if (!seen.length) seen = [all[Math.floor(rnd() * all.length)]];
+    if (rnd() < L.whim) return seen[Math.floor(rnd() * seen.length)];
+    r = rnd(); how = r < L.look.grab ? 'grab' : r < L.look.grab + L.look.trade ? 'trade' : 'reply';
+    if (how === 'grab') list = grabList(g, seen);
+    else list = CX.analyse(g, how === 'trade' ? 1 : 2).filter(function (x) { return seen.some(function (m) { return same(m, x.m); }); });
+    for (i = 0; i < list.length; i++) {
+      if (list[i].score > CX.MATE - 100) return list[i].m;
+      s = list[i].score + (rnd() - 0.5) * L.waver;
+      if (s > topS) { topS = s; top = list[i].m; }
+    }
+    return top;
+  }
+  return { LEVELS: LEVELS, BY: BY, LEGACY: LEGACY, move: move };
+})();
+
+
 /* Chessortals Door #001 — instructional content (R2). Positions are checked by test/test-content.js and, independently, by qa/verify_content.py. */
 var CONTENT = (function () {
   'use strict';
@@ -1035,7 +1097,7 @@ var CONTENT = (function () {
         { t: 'decide', m: 1, id: 'm3', fen: '3r2k1/p4ppp/8/1N6/8/8/P4PPP/6K1 w - - 0 1', say: 'Third: there is a pawn to be won on a7. Ask all four questions before you take it.', notes: { 'Nxa7': 'A pawn won, a king lost. Black’s rook came to d1 and your king, hemmed in by his own pawns, had no escape.', 'Nd4': 'It blocks the file, but nothing protects the knight there.', 'Nd6': 'It blocks the file — on a square where the rook simply captures it.', 'Nc3': 'It guards d1 for a moment — but the rook simply attacks the knight, which cannot both run away and stay on guard.', 'f3': 'The pawn step gives your king an escape square on f2, so a rook check on the back rank is no longer checkmate.', 'f4': 'The pawn step gives your king an escape square on f2, so a rook check on the back rank is no longer checkmate.' }, generic: { strong: 'Your king now has an answer to a rook check on the back rank. Safety first; the pawn can wait.', bad: 'Question one was the key: your king had no escape from a check on the back rank.' }, gclaims: { bad: ['replyMate'], strong: ['noMateInOne'] }, claims: { 'Nxa7': ['replyMate'], 'Nd4': ['replyCaptures:N'], 'Nd6': ['replyCaptures:N'], 'Nc3': ['replyAttacksMoved'], 'f3': ['noMateInOne'], 'f4': ['noMateInOne'] } }
       ]
     },
-    { n: 7, title: 'Your First Battle', key: 'The Key of Battle', emblem: 'K', goal: 'Play a complete game of chess.', intro: 'A long hall. At its far end sits a figure of worn bronze, hands folded, a board already set before it. “The Academy Guardian,” says the Warden. “It plays by the rules, always. It will not go easy on you, and it will not be cruel. Sit.”', skills: ['Playing a full legal game', 'Reading notation', 'Learning from the result'], steps: [] },
+    { n: 7, title: 'Your First Battle', key: 'The Key of Battle', emblem: 'K', goal: 'Play a complete game of chess.', intro: 'A long hall. At its far end sits a figure of worn bronze, hands folded, a board already set before it. “The Academy Guardian,” says the Warden. “It plays by the rules, always. You choose how strong it will be. Whichever you choose, it never loses on purpose, and it is never cruel. Sit.”', skills: ['Playing a full legal game', 'Reading notation', 'Learning from the result'], steps: [] },
     { n: 8, title: 'The Apprentice’s Trial', key: 'The Key of Mastery', emblem: 'Q', goal: 'Demonstrate your foundations.', intro: 'The last chamber is almost bare: one board, one chair, eight empty hooks on the wall with seven of your keys already hanging there. “No tricks,” says the Warden. “Only what you already know.”', skills: ['All foundations, together'], steps: [] }
   ];
 
@@ -1194,7 +1256,7 @@ function say(t) { var l = $('live'); l.textContent = ''; setTimeout(function () 
 
 /* ---------------- Storage ---------------- */
 var store = { ok: false, note: '' };
-function defaults() { return { v: 2, fam: 0, ch: {}, game: null, battles: [], journal: [], mistakes: {}, prefs: { motion: false, coords: true, level: 'guided' }, final: false, trialHist: [], trialActive: null, mastery: null, perfect: 0, remed: {} }; }
+function defaults() { return { v: 2, fam: 0, ch: {}, game: null, battles: [], journal: [], mistakes: {}, prefs: { motion: false, coords: true, level: 'guided', opp: null }, final: false, trialHist: [], trialActive: null, mastery: null, perfect: 0, remed: {} }; }
 var state = defaults();
 var TRIAL_BY_ID = {}; CONTENT.trial.forEach(function (it) { TRIAL_BY_ID[it.id] = it; });
 function cleanItems(arr, needTen) {
@@ -1226,12 +1288,12 @@ function validateCommon(o, d) {
   d.fam = [0, 1, 2, 3].indexOf(o.fam) >= 0 ? o.fam : 0;
   if (o.ch && typeof o.ch === 'object') for (n = 1; n <= 8; n++) if (o.ch[n] && typeof o.ch[n] === 'object') d.ch[n] = { idx: Math.max(0, Math.min(200, o.ch[n].idx | 0)), key: o.ch[n].key === true };
   if (o.game && typeof o.game === 'object' && Array.isArray(o.game.moves) && o.game.moves.length < 1200) {
-    d.game = { color: o.game.color === 'b' ? 'b' : 'w', cont: o.game.cont === 1 ? 1 : 0, undos: o.game.undos | 0, moves: o.game.moves.filter(function (m) { return Array.isArray(m) && m.length >= 2; }).map(function (m) { return [m[0] | 0, m[1] | 0, typeof m[2] === 'string' ? m[2].charAt(0) : null]; }), moments: Array.isArray(o.game.moments) ? o.game.moments.slice(0, 600) : [] };
+    d.game = { color: o.game.color === 'b' ? 'b' : 'w', opp: OPP.BY[o.game.opp] ? o.game.opp : null, cont: o.game.cont === 1 ? 1 : 0, undos: o.game.undos | 0, moves: o.game.moves.filter(function (m) { return Array.isArray(m) && m.length >= 2; }).map(function (m) { return [m[0] | 0, m[1] | 0, typeof m[2] === 'string' ? m[2].charAt(0) : null]; }), moments: Array.isArray(o.game.moments) ? o.game.moments.slice(0, 600) : [] };
   }
-  if (Array.isArray(o.battles)) d.battles = o.battles.slice(0, 200).filter(function (b) { return b && typeof b === 'object'; }).map(function (b) { return { res: String(b.res).slice(0, 8), reason: String(b.reason).slice(0, 90), moves: b.moves | 0, level: String(b.level).slice(0, 12), t: +b.t || 0, alt: b.alt === true }; });
+  if (Array.isArray(o.battles)) d.battles = o.battles.slice(0, 200).filter(function (b) { return b && typeof b === 'object'; }).map(function (b) { return { res: String(b.res).slice(0, 8), reason: String(b.reason).slice(0, 90), moves: b.moves | 0, level: String(b.level).slice(0, 12), t: +b.t || 0, alt: b.alt === true, opp: OPP.BY[b.opp] ? b.opp : null }; }); // opp null: a game recorded before R4, when the opponent level was not stored
   if (Array.isArray(o.journal)) d.journal = o.journal.slice(-150).filter(function (j) { return j && typeof j.x === 'string'; }).map(function (j) { return { t: +j.t || 0, x: j.x.slice(0, 200) }; });
   if (o.mistakes && typeof o.mistakes === 'object') for (n = 1; n <= 8; n++) if (o.mistakes[n]) d.mistakes[n] = o.mistakes[n] | 0;
-  if (o.prefs && typeof o.prefs === 'object') { d.prefs.motion = o.prefs.motion === true; d.prefs.coords = o.prefs.coords !== false; d.prefs.level = ['guided', 'assisted', 'independent'].indexOf(o.prefs.level) >= 0 ? o.prefs.level : 'guided'; }
+  if (o.prefs && typeof o.prefs === 'object') { d.prefs.motion = o.prefs.motion === true; d.prefs.coords = o.prefs.coords !== false; d.prefs.level = ['guided', 'assisted', 'independent'].indexOf(o.prefs.level) >= 0 ? o.prefs.level : 'guided'; d.prefs.opp = OPP.BY[o.prefs.opp] ? o.prefs.opp : null; }
   d.final = o.final === true;
 }
 function validate(o) {
@@ -2036,6 +2098,8 @@ function showJournal() {
   body.appendChild(h('h3', { text: 'Battles' }));
   var og = origGames(), ag = state.battles.filter(function (b) { return b.alt; });
   body.appendChild(h('p', { text: og.length ? og.length + ' game' + (og.length === 1 ? '' : 's') + ' completed: ' + og.filter(function (b) { return b.res === 'win'; }).length + ' won, ' + og.filter(function (b) { return b.res === 'draw'; }).length + ' drawn, ' + og.filter(function (b) { return b.res === 'loss'; }).length + ' lost.' : 'No completed games yet.' }));
+  var byOpp = OPP.LEVELS.map(function (L) { var n = og.filter(function (b) { return b.opp === L.id; }).length; return n ? L.name + ' ' + n : ''; }).filter(Boolean), leg = og.filter(function (b) { return !b.opp; }).length;
+  if (og.length) body.appendChild(h('p', { class: 'small', text: 'By opponent: ' + byOpp.concat(leg ? ['recorded before opponent levels existed ' + leg] : []).join(', ') + '.' }));
   if (ag.length) body.appendChild(h('p', { class: 'small', text: 'Alternate endings explored with Undo after a game had finished: ' + ag.length + ' (' + ag.filter(function (b) { return b.res === 'win'; }).length + ' won, ' + ag.filter(function (b) { return b.res === 'draw'; }).length + ' drawn, ' + ag.filter(function (b) { return b.res === 'loss'; }).length + ' lost). These are replays of a finished game, not new games; the original results above stand.' }));
   body.appendChild(h('h3', { text: 'The Apprentice’s Trial' }));
   body.appendChild(h('p', { text: masteryLine() }));
@@ -2101,7 +2165,7 @@ function showEntrance() {
     actions.appendChild(btn('Continue Your Journey', function () { if (!state.fam) state.fam = fam || 1; save(); showHall(); }, 'pri'));
     actions.appendChild(btn('Begin anew…', askReset, 'quiet'));
   } else {
-    actions.appendChild(btn('Begin Your Journey', function () { if (!fam) { err.textContent = 'Please choose one of the three answers above first.'; fs.querySelector('input').focus(); return; } state.fam = fam; journal('Entered the academy.'); save(); showHall(); }, 'pri'));
+    actions.appendChild(btn('Begin Your Journey', function () { if (!fam) { err.textContent = 'Please choose one of the three answers above first.'; fs.querySelector('input').focus(); return; } state.fam = fam; state.prefs.level = recommended().level; journal('Entered the academy.'); save(); showHall(); }, 'pri')); // a new visitor starts with the suggested assistance; a returning visitor's stored choice is never touched
   }
   actions.appendChild(btn('Instructions', showGuide));
   var keys = keysEarned();
@@ -2212,16 +2276,41 @@ function showBattle() {
   var c = CH[6];
   if (!state.game) {
     var row = h('div', { class: 'row c' }, [btn('Play as White (moves first)', function () { newBattle('w'); }, 'pri'), btn('Play as Black', function () { newBattle('b'); }), btn('Back to the Hall', showHall, 'quiet')]);
+    var rec = recommended();
     setMain(chamberIntro(c, h('div', {}, [
-      h('p', { text: 'A full game from the standard starting position against the Academy Guardian. Finish it — win, lose or draw — and ' + c.key + ' is yours. Resigning or restarting does not count.' }),
-      levelPicker(), h('div', { style: 'height:.8rem' }), row,
+      h('p', { text: 'A full game from the standard starting position against the Academy Guardian. Finish it — win, lose or draw — and ' + c.key + ' is yours, whichever opponent you choose. Resigning or restarting does not count.' }),
+      h('p', { text: 'You have two separate choices. The opponent decides how well the Guardian plays. The assistance decides how much help the Warden gives you. Changing one never changes the other.' }),
+      h('p', { class: 'small', text: 'Suggested for you, because you said “' + ['I have never played chess', 'I know a little about chess', 'I know the rules'][(state.fam || 1) - 1] + '”: the ' + OPP.BY[rec.opp].name + ' opponent with ' + cap1(rec.level) + ' assistance. You are free to choose differently.' }),
+      oppPicker(), levelPicker(), h('div', { style: 'height:.8rem' }), row,
       origGames().length ? h('p', { class: 'mute small', text: 'Games completed so far: ' + origGames().length + '.' }) : null])));
     return;
   }
   startBattleUI(state.game);
 }
+/* R4: opponent strength and assistance are two independent settings. Neither picker ever writes the other's value. */
+var OPP_SAY = {
+  beginner: 'has only just learned the moves. It often misses captures and threats, so your good ideas will often work',
+  apprentice: 'notices more than the Beginner, but still makes plenty of mistakes',
+  novice: 'usually sees simple captures and threats, and makes fewer mistakes',
+  challenger: 'seldom gives anything away. For players with some real practice',
+  grandmaster: 'is the strongest opponent the Academy has. The name belongs to a character; it is not a chess title. Every game played here before opponent levels existed was against this one'
+};
+function recommended() { var f = state.fam || 1; return { opp: f === 1 ? 'beginner' : f === 2 ? 'apprentice' : 'novice', level: f === 3 ? 'assisted' : 'guided' }; }
+function oppChoice() { return state.prefs.opp || recommended().opp; }
+function oppPicker(label) {
+  var fs = h('fieldset', { class: 'oppf' }, [h('legend', { text: label || 'Opponent: how well the Guardian plays' })]), cur = oppChoice(), rec = recommended().opp;
+  var desc = h('p', { class: 'small mute', role: 'status' });
+  function show(id) { desc.textContent = 'The ' + OPP.BY[id].name + ' ' + OPP_SAY[id] + '.'; }
+  OPP.LEVELS.forEach(function (L) {
+    var i = h('input', { type: 'radio', name: 'opp', value: L.id }); i.checked = cur === L.id;
+    i.addEventListener('change', function () { state.prefs.opp = L.id; save(); show(L.id); });
+    fs.appendChild(h('label', { class: 'opt' }, [i, L.n + '. ' + L.name + (L.id === rec ? ' (suggested for you)' : '')]));
+  });
+  show(cur); fs.appendChild(desc);
+  return fs;
+}
 function levelPicker(onChange) {
-  var seg = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Assistance level' });
+  var seg = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Assistance: how much help the Warden gives you' });
   [['guided', 'Guided', 'warnings before mistakes, hints, explanations'], ['assisted', 'Assisted', 'optional hints and gentle warnings'], ['independent', 'Independent', 'minimal help']].forEach(function (o) {
     var i = h('input', { type: 'radio', name: 'lvl', value: o[0] }); i.checked = state.prefs.level === o[0];
     i.addEventListener('change', function () { state.prefs.level = o[0]; save(); desc.textContent = cap1(o[2]) + '.'; if (onChange) onChange(); });
@@ -2229,15 +2318,15 @@ function levelPicker(onChange) {
   });
   var cur = { guided: 'Warnings before mistakes, hints, explanations.', assisted: 'Optional hints and gentle warnings.', independent: 'Minimal help.' }[state.prefs.level];
   var desc = h('span', { class: 'small mute', role: 'status', text: cur });
-  return h('div', { class: 'row c' }, [h('span', { class: 'small', text: 'Assistance:' }), seg, desc]);
+  return h('div', { class: 'row c' }, [h('span', { class: 'small', text: 'Assistance (the Warden’s help):' }), seg, desc]);
 }
-function newBattle(color) { state.game = { color: color, undos: 0, moves: [], moments: [] }; save(); startBattleUI(state.game); }
+function newBattle(color) { state.prefs.opp = oppChoice(); state.game = { color: color, opp: state.prefs.opp, undos: 0, moves: [], moments: [] }; save(); startBattleUI(state.game); } // the opponent is fixed here for the whole game
 
 function startBattleUI(saved) {
   var g = new Chess(), i, m, okRestore = true;
   for (i = 0; i < saved.moves.length; i++) { m = g.find(saved.moves[i][0], saved.moves[i][1], saved.moves[i][2] || undefined); if (!m) { okRestore = false; break; } g.play(m); }
   if (!okRestore) { saved.moves = saved.moves.slice(0, i); saved.moments = []; showNotice('Part of your saved game could not be restored; the game resumes from the last valid move.'); }
-  B = { g: g, color: saved.color, cont: saved.cont === 1, moments: saved.moments || [], undos: saved.undos || 0, over: false, busy: false, hintN: 0, eyes: false, cache: null, deep: null, pending: null };
+  B = { g: g, color: saved.color, opp: OPP.BY[saved.opp] ? saved.opp : OPP.LEGACY, legacy: !OPP.BY[saved.opp], cont: saved.cont === 1, moments: saved.moments || [], undos: saved.undos || 0, over: false, busy: false, hintN: 0, eyes: false, cache: null, deep: null, pending: null };
   var statEl = h('p', { class: 'gstat', role: 'status' }), talkEl = h('p', { class: 'wsay' }), warnEl = h('div', {});
   var board = new Board({ flip: B.color === 'b', onPick: function (i) { if (ui.pick) ui.pick(i); } });
   var promoHost = h('div', { class: 'promo', role: 'group', 'aria-label': 'Promotion choice' });
@@ -2257,7 +2346,7 @@ function startBattleUI(saved) {
   ui.ctl = ctl;
   function fb(kind, text, extra) { fbEl.className = 'fb ' + kind; fbEl.textContent = ''; fbEl.appendChild(h('span', { class: 'ic', 'aria-hidden': 'true', text: kind === 'ok' ? '✓' : kind === 'no' ? '✕' : '✦' })); fbEl.appendChild(document.createTextNode(text)); if (extra) fbEl.appendChild(h('div', { class: 'actions' }, [extra])); say(text); }
   function mine() { return g.turn === B.color; }
-  function persist() { if (B.over) { state.game = null; } else { state.game = { color: B.color, cont: B.cont ? 1 : 0, undos: B.undos, moves: g.played.map(function (m) { return [m.from, m.to, m.promo]; }), moments: B.moments }; } save(); }
+  function persist() { if (B.over) { state.game = null; } else { state.game = { color: B.color, opp: B.legacy ? null : B.opp, cont: B.cont ? 1 : 0, undos: B.undos, moves: g.played.map(function (m) { return [m.from, m.to, m.promo]; }), moments: B.moments }; } save(); }
   function capsOf(col) { return g.played.filter(function (m) { return m.cap && colorOf(m.p) === col; }).map(function (m) { return m.cap; }).sort(function (a, b) { return CX.VAL[typeOf(b)] - CX.VAL[typeOf(a)]; }); }
   function capRow(el, who, list) { el.textContent = ''; el.appendChild(h('span', { text: who + ' captured: ' + (list.length ? '' : 'nothing yet') })); if (list.length) { el.appendChild(h('span', { 'aria-hidden': 'true', html: list.map(function (p) { return svgPiece(p); }).join('') })); el.appendChild(h('span', { class: 'sr', text: list.map(function (p) { return NAMES[typeOf(p)]; }).join(', ') })); el.appendChild(h('span', { text: ' (' + list.reduce(function (a, p) { return a + CX.VAL[typeOf(p)]; }, 0) + ')' })); } }
   function render() {
@@ -2330,7 +2419,7 @@ function startBattleUI(saved) {
     if (!B || B.g !== g || B.over) return;
     var st = g.status();
     if (st.claim.length) { var ev = CX.evalWhite(g) * (B.color === 'w' ? -1 : 1); if (ev < 60) { B.busy = false; finish({ result: 'draw', reason: st.claim[0] + ' (claimed by the Guardian)' }); return; } }
-    var m = CX.guardianMove(g), san = g.play(m);
+    var m = OPP.move(g, B.opp), san = g.play(m); // B.opp was fixed when the game began; the assistance setting is not consulted here
     B.busy = false; B.cache = null;
     st = g.status();
     if (st.over) { finish(st); return; }
@@ -2388,13 +2477,13 @@ function startBattleUI(saved) {
     var res = st.result === 'draw' ? 'draw' : st.result === B.color ? 'win' : 'loss', isNew = !hasKey(7);
     B.over = true; B.busy = false; B.endedBy = g.played.length && colorOf(g.played[g.played.length - 1].p) === B.color ? 'me' : 'guardian';
     B.overText = res === 'win' ? 'Checkmate — you have defeated the Academy Guardian!' : res === 'loss' ? 'Checkmate. The Guardian has won this battle.' : 'The game is drawn: ' + st.reason + '.';
-    var recd = { res: res, reason: st.reason, moves: Math.ceil(g.played.length / 2), level: state.prefs.level, t: Date.now(), alt: !!B.cont };
+    var recd = { res: res, reason: st.reason, moves: Math.ceil(g.played.length / 2), level: state.prefs.level, t: Date.now(), alt: !!B.cont, opp: B.opp }; // a game begun before R4 was played against the R3 Guardian, which is the Grandmaster Guardian level
     state.battles.push(recd); if (state.battles.length > 200) state.battles.splice(1, 1); // the first game is always kept
     B.recorded = true; B.wasAlt = !!B.cont;
-    journal((B.cont ? 'Explored an alternate ending of a finished game with Undo: ' : 'Completed a game against the Academy Guardian: ') + (res === 'win' ? 'won' : res === 'loss' ? 'lost' : 'drawn') + ' by ' + st.reason + ' in ' + Math.ceil(g.played.length / 2) + ' moves (' + state.prefs.level + ').' + (B.cont ? ' The original result is unchanged.' : ''));
+    journal((B.cont ? 'Explored an alternate ending of a finished game with Undo: ' : 'Completed a game against the Academy Guardian: ') + (res === 'win' ? 'won' : res === 'loss' ? 'lost' : 'drawn') + ' by ' + st.reason + ' in ' + Math.ceil(g.played.length / 2) + ' moves (opponent: ' + OPP.BY[B.opp].name + '; assistance: ' + state.prefs.level + ').' + (B.cont ? ' The original result is unchanged.' : ''));
     if (isNew) { chState(7).key = true; journal('Earned ' + CH[6].key + ' — Chamber 07, Your First Battle.'); }
     render(); persist(); renderKeyring();
-    talkEl.textContent = res === 'win' ? '“Well fought. The Guardian does not lose often — and never on purpose.”' : res === 'loss' ? '“You finished the game. That matters more than the result: every loss is a lesson with the answers attached.”' : '“A draw: nobody won, nobody lost. Honourable, and instructive.”';
+    talkEl.textContent = res === 'win' ? (B.opp === 'grandmaster' ? '“Well fought. The Guardian does not lose often — and never on purpose.”' : B.opp === 'challenger' || B.opp === 'novice' ? '“Well fought. At this level the Guardian gives little away, and it never loses on purpose.”' : '“Well played. At this level the Guardian is a learner too: its mistakes are real ones, never made on purpose, and you made use of them. When you feel ready, try a stronger opponent.”') : res === 'loss' ? '“You finished the game. That matters more than the result: every loss is a lesson with the answers attached.”' : '“A draw: nobody won, nobody lost. Honourable, and instructive.”';
     summary({ res: res, isNew: isNew, reason: st.reason });
   }
   function summary(r) {
@@ -2405,7 +2494,7 @@ function startBattleUI(saved) {
     if (r && r.isNew) card.appendChild(h('p', {}, [h('strong', { text: 'You have earned ' + CH[6].key + '. ' }), 'A game played to its end — won, lost or drawn — is what this chamber asks.']));
     if (r) {
       var yc = capsOf(B.color).reduce(function (a, p) { return a + CX.VAL[typeOf(p)]; }, 0), gc = capsOf(CX.opp(B.color)).reduce(function (a, p) { return a + CX.VAL[typeOf(p)]; }, 0);
-      card.appendChild(h('p', { text: 'Moves played: ' + Math.ceil(g.played.length / 2) + '. You captured ' + yc + ' points of material; the Guardian captured ' + gc + '. Result: ' + (r.res === 'win' ? 'you won' : r.res === 'loss' ? 'the Guardian won' : 'a draw') + ' by ' + r.reason + '.' }));
+      card.appendChild(h('p', { text: 'Opponent: ' + OPP.BY[B.opp].name + (B.legacy ? ' (this game was begun before opponent levels existed, and was finished against the opponent it began with)' : '') + '. Assistance: ' + cap1(state.prefs.level) + '. Moves played: ' + Math.ceil(g.played.length / 2) + '. You captured ' + yc + ' points of material; the Guardian captured ' + gc + '. Result: ' + (r.res === 'win' ? 'you won' : r.res === 'loss' ? 'the Guardian won' : 'a draw') + ' by ' + r.reason + '.' }));
       ms.filter(function (x) { return x.mm; }).slice(0, 1).forEach(function (x) { ul.appendChild(h('li', { text: 'Move ' + x.n + ' (' + x.san + '): there was a checkmate in one, ' + x.best + '. When the enemy king is cornered, check every check.' })); shown++; });
       ms.filter(function (x) { return x.loss >= 180 && !x.mm; }).sort(function (a, b) { return b.loss - a.loss; }).slice(0, 3).sort(function (a, b) { return a.n - b.n; }).forEach(function (x) {
         ul.appendChild(h('li', { text: 'Move ' + x.n + ' (' + x.san + '): ' + (x.loss > 50000 ? 'this allowed a forced checkmate. Question one — is my king safe?' : 'this cost roughly ' + Math.max(1, Math.round(x.loss / 100)) + ' point' + (x.loss >= 150 ? 's' : '') + ' of material. The Warden preferred ' + x.best + '. Question four — what might happen after my move?') })); shown++;
@@ -2414,8 +2503,9 @@ function startBattleUI(saved) {
       ul.appendChild(h('li', { text: cas ? 'You castled on move ' + cas.n + ': good king safety.' : (ms.length >= 10 ? 'You never castled. Tucking the king away in the first dozen moves makes everything else easier.' : 'A short game. Next time, aim to bring out knights and bishops and castle early.') }));
       if (!shown) ul.appendChild(h('li', { text: 'The Warden found no serious slips in your moves. Clean play.' }));
       card.appendChild(h('h3', { text: 'Learning moments' })); card.appendChild(ul);
-      card.appendChild(h('p', { class: 'small mute', text: 'These notes come from the Guardian’s own short look-ahead. They are a guide for beginners, not a master’s verdict.' }));
+      card.appendChild(h('p', { class: 'small mute', text: 'These notes come from the Warden’s own short look-ahead, which is the same whichever opponent you chose. They are a guide for beginners, not a master’s verdict.' }));
     } else card.appendChild(h('p', { text: 'Resigned or abandoned games are not counted. Start another whenever you like.' }));
+    card.appendChild(oppPicker('Opponent for your next game'));
     var row = h('div', { class: 'actions' }, [btn('New game as White', function () { newBattle('w'); }, r && r.isNew ? '' : 'pri'), btn('New game as Black', function () { newBattle('b'); }), btn(keysEarned() === 8 ? 'To the Final Door' : 'Return to the Hall', showHall, r && r.isNew ? 'pri' : '')]);
     card.appendChild(row); sumEl.appendChild(card); card.focus();
   }
@@ -2423,7 +2513,7 @@ function startBattleUI(saved) {
   var wp = h('div', { class: 'wpanel card' }, [statEl, wardenBlock('', null), warnEl]);
   wp.querySelector('.wsay').replaceWith(talkEl);
   var bwrap = h('div', { class: 'bwrap' }, [capTop, board.el, promoHost, capBot, typedBox(function (v) { parseTyped(v, g, function (i) { ctl.pick(i); }, ctl, function (t) { fb('info', t); }); })]);
-  var side = h('div', { class: 'side' }, [sumEl, fbEl, h('div', { class: 'actions' }, [bHint, bEyes, bUndo, bClaim, bClaimMove]), h('h2', { class: 'sr', text: 'Move history' }), movesEl, levelPicker(function () { render(); }), h('div', { class: 'actions' }, [bRestart, bResign])]);
+  var side = h('div', { class: 'side' }, [sumEl, fbEl, h('div', { class: 'actions' }, [bHint, bEyes, bUndo, bClaim, bClaimMove]), h('h2', { class: 'sr', text: 'Move history' }), movesEl, h('p', { class: 'small oppnow', text: 'Opponent: ' + OPP.BY[B.opp].name + (B.legacy ? ' (this game was begun before opponent levels existed; it continues against the opponent it began with)' : '') + '. The opponent stays the same for the whole game; you can choose another when you start a new one.' }), levelPicker(function () { render(); }), h('div', { class: 'actions' }, [bRestart, bResign])]);
   setMain(h('section', {}, [head, h('div', { class: 'stage' }, [wp, bwrap, side])]));
   ui.pick = function (i) { ctl.pick(i); }; ui.ctl = ctl;
   talkEl.textContent = g.played.length ? 'Your game is just as you left it.' : (B.color === 'w' ? 'You have the white pieces, so the first move is yours. A centre pawn two squares forward is a fine way to begin.' : 'You have the black pieces. The Guardian moves first.');
@@ -2576,7 +2666,7 @@ function showFinal() {
     h('tr', {}, [h('th', { scope: 'row', text: 'Chambers completed' }), h('td', { text: '8 of 8' })]),
     h('tr', {}, [h('th', { scope: 'row', text: 'Chess Keys earned' }), h('td', { text: CH.map(function (c) { return c.key; }).join(' · ') })]),
     h('tr', {}, [h('th', { scope: 'row', text: 'Skills demonstrated' }), h('td', { text: skills.join(' · ') + ' · A complete game · The Apprentice’s Trial' })]),
-    h('tr', {}, [h('th', { scope: 'row', text: 'First game' }), h('td', { text: fg ? (fg.res === 'win' ? 'Won' : fg.res === 'loss' ? 'Lost' : 'Drawn') + ' by ' + fg.reason + ' in ' + fg.moves + ' moves (' + fg.level + '). Games completed in all: ' + origGames().length + '.' : 'Recorded before this summary existed.' })]),
+    h('tr', {}, [h('th', { scope: 'row', text: 'First game' }), h('td', { text: fg ? (fg.res === 'win' ? 'Won' : fg.res === 'loss' ? 'Lost' : 'Drawn') + ' by ' + fg.reason + ' in ' + fg.moves + ' moves (' + (fg.opp ? OPP.BY[fg.opp].name + ' opponent, ' : '') + fg.level + '). Games completed in all: ' + origGames().length + '.' : 'Recorded before this summary existed.' })]),
     h('tr', {}, [h('th', { scope: 'row', text: 'Final assessment' }), h('td', { text: masteryLine() + ' Assessments on record: ' + state.trialHist.length + '.' })]),
     h('tr', {}, [h('th', { scope: 'row', text: 'Recommended practice' }), h('td', { text: pr.length ? pr.join(' ') : 'Play real games — against the Guardian, and then against people. Ask the four questions every move.' })])
   ])]);
