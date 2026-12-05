@@ -15,7 +15,7 @@
   --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", serif;
 }
 *{box-sizing:border-box}
-html{font-size:106.25%}
+html{font-size:106.25%;scroll-padding-bottom:1.25rem}
 html.big{font-size:125%}
 body{margin:0;background:var(--ink);color:var(--ink);font-family:var(--serif);line-height:1.6}
 a{color:var(--teal)}
@@ -39,6 +39,11 @@ main{padding:0 1.1rem 1.5rem}
 .hud .stat span{white-space:nowrap}
 .hud .stat b{font-variant:small-caps;letter-spacing:.05em}
 .hud .tools{display:flex;gap:.3rem;flex:1 1 auto;justify-content:flex-end}
+.hud .tools .n{display:none}
+.statline{display:none}
+.wait{position:fixed;left:50%;bottom:.8rem;transform:translateX(-50%);z-index:6;margin:0;padding:.35rem .8rem;background:var(--ink);color:var(--paper);border-radius:3px;font-size:.88rem;max-width:92vw;text-align:center}
+.wait:empty{display:none}
+dialog .wait2{font-style:italic;margin:.2rem 0;min-height:1.3em}
 button{font:inherit;color:var(--ink);background:var(--paper);border:1.5px solid var(--ink);border-radius:3px;
   padding:.55rem .9rem;min-height:44px;cursor:pointer;text-align:left;line-height:1.3}
 button:hover{background:var(--ink);color:var(--paper)}
@@ -98,7 +103,10 @@ html.calm .art svg{transition:none}
 @media (prefers-reduced-motion:reduce){.fade,.sway{animation:none}.art svg{transition:none}}
 @media (max-width:30rem){main{padding:0 .7rem 1.2rem}h1.room{font-size:1.3rem}.page{border-width:3px}
   .hud{margin:0 -.7rem .6rem;padding:.25rem .4rem}.hud .tools{width:100%}.hud .tools button{flex:1 1 0;padding:.3rem .15rem}}
-@media (forced-colors:active){button{border:2px solid ButtonText}}
+@media (max-height:20rem){.hud{padding:.15rem .4rem;gap:.2rem}.hud .stat{display:none}.hud .tools{width:100%;gap:.2rem}.hud .tools button{flex:1 1 0;padding:.3rem .1rem;font-size:.82rem}.hud .tools .n{display:inline}
+  .statline{display:flex;flex-wrap:wrap;justify-content:center;gap:0 .9rem;font-size:.84rem;line-height:1.35;border-bottom:1px dotted var(--line);margin:0 0 .4rem;padding:0 0 .3rem}
+  .statline span{white-space:nowrap}.statline b{font-variant:small-caps;letter-spacing:.05em}}
+@media (forced-colors:active){button{border:2px solid ButtonText}.wait{border:1px solid CanvasText}}
 </style>
 </head>
 <body>
@@ -122,6 +130,7 @@ html.calm .art svg{transition:none}
   </footer>
   <div class="check" aria-hidden="true"></div>
 </div>
+<p id="wait" class="wait" role="status" aria-live="polite"></p>
 <dialog id="menu" aria-labelledby="menu-h"></dialog>
 <noscript><p style="background:#f5eedc;padding:1rem;text-align:center">The Unlocked Door needs JavaScript switched on to open.</p></noscript>
 
@@ -130,7 +139,7 @@ html.calm .art svg{transition:none}
 (function(){
 /* ---------- storage ---------- */
 var KEY="doorquests:literortals:001:save:v2", OLD_RUN="doorquests:literortals:001:run:v1", OLD_META="doorquests:literortals:001:meta:v1";
-var storageOK=true, storageNote=[], lastStamp=null, rev=0;
+var storageOK=true, storageNote=[], lastStamp=null, rev=0, cleared=false, conflict=false;
 function sget(k){try{return window.localStorage.getItem(k);}catch(e){storageOK=false;return null;}}
 function sset(k,v){try{window.localStorage.setItem(k,v);return true;}catch(e){return false;}}
 function sdel(k){try{window.localStorage.removeItem(k);}catch(e){}}
@@ -240,10 +249,12 @@ var S, M, bonusRooms=function(){return M.endings.map(function(e){return BONUS[e]
 function parse(raw){try{return JSON.parse(raw);}catch(e){return undefined;}}
 var LOST_RUN="A saved visit could not be read, so it was set aside and a fresh one begun. Endings and doors you had already unlocked are kept.";
 var LOST_ALL="The saved pages could not be read, so they were set aside and a fresh adventure begun.";
-var TIDIED="Part of a saved page did not make sense and was tidied. Nothing else was lost.";
+var TIDIED="Part of a saved page did not make sense and was tidied.";
+var CLEARED="The saved pages for this adventure have been cleared from this browser. This page still remembers your visit and will go on with it, but it is no longer saving. If you want the visit kept after all, the Menu can save it again.";
+var CLEARED_NOTE="Not saving: the saved pages were cleared from this browser. To keep this visit after all, open the Menu and choose “Save this visit again”.";
 function boot(){
   fixes=0; var notes=[], env=null, legacy=false, raw;
-  S=freshRun(); M=freshMeta(); lastStamp=null;
+  S=freshRun(); M=freshMeta(); lastStamp=null; cleared=false; conflict=false;
   if(!storageOK){storageNote.push(NOSAVE);return;}
   raw=sget(KEY);
   if(raw===null){
@@ -264,22 +275,38 @@ function boot(){
     if(typeof env.stamp==="string")lastStamp=env.stamp;
     if(fixes&&notes.length===0)notes.push(TIDIED);
   }
-  if(legacy||notes.length){ save(); if(legacy){sdel(OLD_RUN);sdel(OLD_META);} }
+  if(legacy||notes.length||(env&&typeof env.stamp!=="string")||(raw!==null&&!env)){ save(true); if(legacy){sdel(OLD_RUN);sdel(OLD_META);} }
   notes.forEach(function(n){storageNote.push(n);});
 }
-function save(){
+function save(force){
   if(!storageOK)return;
-  rev++; var stamp=rev+"-"+Math.random().toString(36).slice(2,10);
-  if(sset(KEY,JSON.stringify({v:2,rev:rev,stamp:stamp,run:S,meta:M})))lastStamp=stamp;
+  if(!force){
+    if(cleared)return;
+    var st=storedStamp();                      /* look once more, at the last moment before writing */
+    if(st===null&&lastStamp!==null){markCleared();return;}
+    if(st!==null&&st!==lastStamp){conflict=true;return;}
+  }
+  var prev=lastStamp; rev++; var stamp=rev+"-"+Math.random().toString(36).slice(2,10);
+  if(sset(KEY,JSON.stringify({v:2,rev:rev,stamp:stamp,prev:prev,run:S,meta:M}))){lastStamp=stamp;cleared=false;}
   else{storageOK=false;storageNote.push("This browser has stopped saving pages. You can go on with the adventure, but from here on nothing more will be remembered once this page is closed.");}
 }
 /* One visit is shared by every window of this browser. Before a window changes anything it checks that it
-   still holds the newest saved page; if another window has moved on, this one catches up instead of overwriting. */
-var CAUGHT_UP="This adventure was carried on in another window. This page has caught up with it and nothing was lost. Choose again from here.";
+   still holds the newest saved page, and checks again at the moment of writing; if another window has moved on,
+   this one catches up instead of overwriting. If the saved page has been removed from outside, this window
+   stops saving rather than putting it back. */
+var CAUGHT="This adventure was carried on in another window, and this page has caught up with it.";
+var CAUGHT_MINE=CAUGHT+" What you chose here just now was not done. Choose again from here.";
+var CAUGHT_MAYBE=CAUGHT+" If you had only just chosen something here, it may not have been kept. Look about before going on.";
 function storedStamp(){var raw=sget(KEY); if(raw===null)return null; var e=parse(raw); return isObj(e)&&typeof e.stamp==="string"?e.stamp:"?";}
-function inStep(){ if(!storageOK)return true; var st=storedStamp(); return st===null||st===lastStamp; }
-function catchUp(){ MSG=[]; storageNote=[]; boot(); storageNote.unshift(CAUGHT_UP); menuArmed=null; render(true);
+function markCleared(){ if(!cleared){cleared=true;storageNote.push(CLEARED);} }
+function inStep(){ if(!storageOK)return true; var st=storedStamp();
+  if(st===null){ if(lastStamp!==null)markCleared(); return true; }
+  if(st===lastStamp){ cleared=false; return true; }
+  return false; }
+function catchUp(mine){ var old=lastStamp, e; MSG=[]; storageNote=[]; boot(); e=parse(sget(KEY)||"");
+  storageNote.unshift(mine?CAUGHT_MINE:((isObj(e)&&e.prev===old)?CAUGHT:CAUGHT_MAYBE)); menuArmed=null; render(true);
   var d=document.getElementById("menu"); if(d&&d.open)drawMenu("close"); }
+function overtaken(){ if(!conflict)return false; conflict=false; catchUp(true); return true; }
 
 /* ---------- small helpers ---------- */
 function el(tag,attrs){var n=document.createElement(tag),i,k;
@@ -291,7 +318,7 @@ function say(t,cls){MSG.push({t:t,c:cls||""});}
 function has(id){return S.cur.indexOf(id)>=0;}
 function find(id,title){ if(!has(id)){S.cur.push(id); say("Curiosity found: "+title+".","tagline");} }
 function note(id){ if(NOTE[id]&&S.notes.indexOf(id)<0)S.notes.push(id); }
-function stash(fn){ if(!inStep()){catchUp();return;} fn(); save(); }
+function stash(fn){ if(!inStep()){catchUp(true);return;} fn(); save(); overtaken(); }
 function written(){return PLACES.filter(function(p){return S.keys[p]==="written";}).length;}
 function settled(){return PLACES.filter(function(p){return S.keys[p];}).length;}
 function allKeys(){return settled()===4;}
@@ -349,7 +376,7 @@ function hints(){
       return ["hall-go"+(S.flags.truth?"-t":""),"You have every key and you are the right size.","Nothing more is needed here.","Try the little door."+extra];
     }
     var left=PLACES.filter(function(p){return !S.keys[p];}).map(function(p){return DOOR_HINT[p];}).join("; ");
-    return ["hall-"+st+(S.golden?"g":"")+(S.mushroom?"m":""),"Every door in the Hall wants you a particular size. Try one and it will tell you which.","Four doors lead to four unsettled rules. Each rule you settle becomes a key. The little door wants all four keys, the golden key, and you small.",
+    return ["hall-"+st+(S.golden?"g":"")+(S.mushroom?"m":""),"Every door in the Hall wants you a particular size. Try one and it will tell you which.",(st===0?"Four doors lead to four unsettled rules.":"Four doors lead to four rules. You have settled "+st+" of them, and "+(4-st)+(4-st===1?" is":" are")+" still unsettled.")+" Each rule you settle becomes a key. The little door wants all four keys, the golden key, and you small.",
       "Still to settle: "+left+"."+(S.mushroom?"":" Refill the flask from the bottle and your pocket from the cake box whenever you pass the table.")+(S.golden?"":" Take the golden key while you are tall enough to reach it.")];}
   if(r==="tea"){ if(!S.solved.tea)return ["tea","Three people at this table each know one thing about the watch. Look at it, then talk to them.","The watch shows the 6th. It is two days wrong, and butter makes a watch run fast.","Fast means ahead. Two days before the 6th is the 4th. Set the lock to 4."];
     if(!S.keys.tea)return ["tea2","The clock can be left alone or wound. Either is a real answer for this room and neither is a mistake.","If the clock is wound, the party will break up and leave. Anything you still want from them, get first.",SAME];}
@@ -837,23 +864,31 @@ function endingView(stage){
   var ua=el("ul",{class:"acts"});
   ua.appendChild(el("li",null,el("button",{class:"gold",id:"again",text:"Find the door again (a new visit; what you have unlocked is kept)",on:function(){guarded(newVisit);}})));
   box.appendChild(ua);
-  if(!storageOK)box.appendChild(el("p",{class:"nosave",text:NOSAVE}));
+  if(!storageOK||cleared)box.appendChild(el("p",{class:"nosave",text:storageOK?CLEARED_NOTE:NOSAVE}));
   stage.appendChild(box);
 }
-function newVisit(){ S=freshRun(); MSG=[]; save(); render(true); var t=document.getElementById("room-title"); if(t)t.focus({preventScroll:true}); window.scrollTo(0,0); }
+function newVisit(){ S=freshRun(); MSG=[]; save(); if(overtaken())return; render(true); var t=document.getElementById("room-title"); if(t)t.focus({preventScroll:true}); window.scrollTo(0,0); }
 
 /* ---------- render ---------- */
 var firstPaint=true, lastRenderAt=0, quietUntil=0, GRAVE_MS=400, QUIET_MS=350, artWas={room:null,size:null}, menuArmed=null, menuOpener=null;
 function now(){return (window.performance&&performance.now)?performance.now():Date.now();}
 function calm(){return M.calm||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);}
-function guarded(fn){ if(!inStep()){catchUp();return false;} fn(); return true; }
+function guarded(fn){ if(!inStep()){catchUp(true);return false;} fn(); return true; }
+var waitTimer=null;
+function nudge(since){
+  if(now()-since<150)return;                   /* the tail of a double press: say nothing */
+  var d=document.getElementById("menu"), w=document.getElementById(d&&d.open?"menu-wait":"wait"); if(!w)return;
+  w.textContent="One moment. That came a little quickly. Press it again.";
+  if(waitTimer)clearTimeout(waitTimer); waitTimer=setTimeout(function(){w.textContent="";},2600);
+}
 function act(fn,grave){
-  if(now()<quietUntil||(grave&&now()-lastRenderAt<GRAVE_MS))return;
-  if(!inStep()){catchUp();return;}
+  if(now()<quietUntil||(grave&&now()-lastRenderAt<GRAVE_MS)){nudge(lastRenderAt);return;}
+  if(!inStep()){catchUp(true);return;}
   MSG=[]; var before=S.room, snapS=JSON.stringify(S), snapM=JSON.stringify(M);
-  try{fn();}catch(e){S=JSON.parse(snapS);M=JSON.parse(snapM);MSG=[];say("Something in Wonderland slipped just then, and that last step was not taken. Nothing has been lost. Try again, or choose something else.","tagline");}
+  try{fn();}catch(e){S=JSON.parse(snapS);M=JSON.parse(snapM);MSG=[];say("Something in Wonderland slipped just then, and that last step was not taken. Try again, or choose something else.","tagline");}
   if(S.steps<10000000)S.steps++;
-  save(); render(S.room!==before);
+  save(); if(overtaken())return;
+  render(S.room!==before);
   if(grave)quietUntil=now()+QUIET_MS;
 }
 function eventBox(parent){
@@ -871,17 +906,20 @@ function applySettings(){
   measure();
 }
 function measure(){var h=document.getElementById("hud"); document.documentElement.style.scrollPaddingTop=((h?h.offsetHeight:0)+10)+"px";}
+function statBox(cls){
+  var st=el("div",{class:cls,role:"group","aria-label":"Your condition"});
+  st.appendChild(el("span",{html:"<b>Size</b> "+SIZE_NAME[S.size]}));
+  st.appendChild(el("span",{html:S.mushroom?"<b>Mushroom</b> no limit":"<b>Flask</b> "+S.sips+" · <b>Cake</b> "+S.crumbs}));
+  st.appendChild(el("span",{html:"<b>Keys</b> "+settled()+" of 4"+(S.golden?" + golden":"")+(S.keys.chess==="written"?" · crowned":"")}));
+  return st;
+}
 function drawHud(bare){
   var hud=document.getElementById("hud"); hud.innerHTML=""; hud.className="hud"+(bare?" bare":"");
   var tools=el("div",{class:"tools",role:"group","aria-label":"Things you can always do"});
   if(!bare){
-    var st=el("div",{class:"stat",role:"group","aria-label":"Your condition"});
-    st.appendChild(el("span",{html:"<b>Size</b> "+SIZE_NAME[S.size]}));
-    st.appendChild(el("span",{html:S.mushroom?"<b>Mushroom</b> no limit":"<b>Flask</b> "+S.sips+" · <b>Cake</b> "+S.crumbs}));
-    st.appendChild(el("span",{html:"<b>Keys</b> "+settled()+" of 4"+(S.golden?" + golden":"")+(S.keys.chess==="written"?" · crowned":"")}));
-    hud.appendChild(st);
-    tools.appendChild(el("button",{class:"tool",id:"t-shrink","aria-label":S.mushroom?"Shrink: eat the spotted piece":"Shrink: sip from the flask, "+S.sips+" left",text:"Shrink",on:function(){act(sip);}}));
-    tools.appendChild(el("button",{class:"tool",id:"t-grow","aria-label":S.mushroom?"Grow: eat the plain piece":"Grow: nibble the cake, "+S.crumbs+" left",text:"Grow",on:function(){act(nibble);}}));
+    hud.appendChild(statBox("stat"));
+    tools.appendChild(el("button",{class:"tool",id:"t-shrink","aria-label":S.mushroom?"Shrink: eat the spotted piece":"Shrink "+S.sips+": sips left in the flask",text:"Shrink",on:function(){act(sip);}},S.mushroom?null:el("span",{class:"n",text:" "+S.sips})));
+    tools.appendChild(el("button",{class:"tool",id:"t-grow","aria-label":S.mushroom?"Grow: eat the plain piece":"Grow "+S.crumbs+": crumbs of cake left",text:"Grow",on:function(){act(nibble);}},S.mushroom?null:el("span",{class:"n",text:" "+S.crumbs})));
     tools.appendChild(el("button",{class:"tool",id:"t-cat","aria-label":"Cat: ask the Cat",text:"Cat",on:function(){act(askCat);}}));
     tools.appendChild(el("button",{class:"tool",id:"t-hint","aria-label":"Hint: read a margin note",text:"Hint",on:function(){act(marginNote);}}));
   }
@@ -892,13 +930,13 @@ function fallback(){
   var stage=document.getElementById("stage"); stage.innerHTML="";
   stage.appendChild(el("h1",{class:"room",id:"room-title",tabindex:"-1",text:"A Page Has Come Loose"}));
   stage.appendChild(el("p",{text:"Something in the saved pages could not be shown. You can set them aside and begin again; the door will still be there."}));
-  stage.appendChild(el("ul",{class:"acts"},el("li",null,el("button",{text:"Set the saved pages aside and begin again",on:function(){sdel(KEY);S=freshRun();M=freshMeta();lastStamp=null;MSG=[];save();render(true);}}))));
+  stage.appendChild(el("ul",{class:"acts"},el("li",null,el("button",{text:"Set the saved pages aside and begin again",on:function(){S=freshRun();M=freshMeta();MSG=[];save(true);render(true);}}))));
 }
 function render(moved){
   try{paint(moved);}
   catch(e0){ try{paint(moved);}
   catch(e){
-    try{S=freshRun();MSG=[];storageNote.push(LOST_RUN);save();paint(true);}
+    try{S=freshRun();MSG=[];storageNote.push(LOST_RUN);save();conflict=false;paint(true);}
     catch(e2){try{drawHud(true);}catch(e3){} fallback();}
   }}
   lastRenderAt=now();
@@ -911,6 +949,7 @@ function paint(moved){
     V=R[S.room](); wrap=el("div",{class:moved?"fade":""});
     var grew=!bare&&!moved&&artWas.room===S.room&&artWas.size&&artWas.size!==S.size&&!calm();
     var artBox=el("div",{class:"art "+(bare?"":(grew?artWas.size:S.size)),id:"art",html:art()});
+    if(!bare)wrap.appendChild(statBox("statline"));
     wrap.appendChild(artBox);
     wrap.appendChild(el("h1",{class:"room",id:"room-title",tabindex:"-1",text:V.title}));
     if(V.kicker)wrap.appendChild(el("p",{class:"kicker",text:V.kicker}));
@@ -920,7 +959,7 @@ function paint(moved){
     var ul=el("ul",{class:"acts","aria-label":"What you can do here"});
     V.actions.forEach(function(a){ul.appendChild(el("li",null,el("button",{class:a[2]||"",text:a[0],on:function(){act(a[1],a[3]);}})));});
     wrap.appendChild(ul);
-    if(!storageOK)wrap.appendChild(el("p",{class:"nosave",text:NOSAVE}));
+    if(!storageOK||cleared)wrap.appendChild(el("p",{class:"nosave",text:storageOK?CLEARED_NOTE:NOSAVE}));
     if(grew){var to=S.size;(window.requestAnimationFrame||setTimeout)(function(){artBox.getBoundingClientRect();artBox.className="art "+to;});}
   }
   drawHud(bare); stage.innerHTML=""; stage.appendChild(wrap);
@@ -932,15 +971,15 @@ function focusAfter(moved){
   if(firstPaint){firstPaint=false;return;}
   var target=ev||t; if(!target)return;
   target.focus({preventScroll:true});
-  var hud=document.getElementById("hud"), pad=(hud?hud.offsetHeight:0)+10, show=moved?a:target, r=show.getBoundingClientRect();
+  var hud=document.getElementById("hud"), pad=(hud?hud.offsetHeight:0)+10, sl=document.querySelector("#stage .statline"), show=moved?(sl&&sl.offsetHeight?sl:a):target, r=show.getBoundingClientRect();
   if(moved||r.top<pad||r.top>window.innerHeight*0.6)window.scrollTo({top:Math.max(0,r.top+window.scrollY-pad),behavior:calm()?"auto":"smooth"});
 }
 
 /* ---------- menu ---------- */
-function openMenu(){ if(!inStep()){catchUp();} menuArmed=null; var a=document.activeElement; menuOpener=a&&a.id?a.id:"menu-btn"; drawMenu("close"); var d=document.getElementById("menu"); if(!d.open){if(d.showModal)d.showModal();else d.setAttribute("open","");} var c=d.querySelector('[data-k="close"]'); if(c)c.focus(); }
+function openMenu(){ if(!inStep()){catchUp(false);} menuArmed=null; var a=document.activeElement; menuOpener=a&&a.id?a.id:"menu-btn"; drawMenu("close"); var d=document.getElementById("menu"); if(!d.open){if(d.showModal)d.showModal();else d.setAttribute("open","");} var c=d.querySelector('[data-k="close"]'); if(c)c.focus(); }
 function closeMenu(){var d=document.getElementById("menu"); if(d.open){ if(d.close)d.close(); else{d.removeAttribute("open");afterClose();} } }
 function afterClose(){ menuArmed=null; var o=document.getElementById(menuOpener)||document.getElementById("menu-btn")||document.getElementById("room-title"); if(o)o.focus({preventScroll:true}); }
-function menuDo(fn,key){ if(!inStep()){catchUp();return;} fn(); save(); applySettings(); drawMenu(key); }
+function menuDo(fn,key){ if(!inStep()){catchUp(true);return;} fn(); save(); if(overtaken())return; applySettings(); drawMenu(key); }
 var menuDrawnAt=0;
 function drawMenu(focusKey){
   var d=document.getElementById("menu"), top=d.scrollTop; d.innerHTML=""; menuDrawnAt=now();
@@ -958,7 +997,8 @@ function drawMenu(focusKey){
   ul=el("ul");CUR_ORDER.forEach(function(c){ul.appendChild(el("li",{text:has(c)?CUR[c]:"Not yet found"}));});d.appendChild(ul);
   d.appendChild(el("h3",{text:"Across all your visits"}));
   d.appendChild(el("p",{text:"Endings reached: "+M.endings.length+" of 5"+(M.endings.length?" ("+M.endings.map(function(e){return END[e].title;}).join(", ")+")":"")+". Return discoveries: "+M.found.length+" of 5."}));
-  d.appendChild(el("p",{text:storageOK?"Your place is kept in this browser only, and one visit is shared by every window of it. If you carry on in another window, this one will catch up.":NOSAVE}));
+  d.appendChild(el("p",{text:!storageOK?NOSAVE:cleared?CLEARED:"Your place is kept in this browser only, and one visit is shared by every window of it. If you carry on in another window, this one will catch up."}));
+  if(storageOK&&cleared)d.appendChild(el("div",{class:"rowb"},b("resave","Save this visit again",function(){ if(!inStep()){catchUp(false);return;} save(true); drawMenu("close"); })));
   d.appendChild(el("h3",{text:"Settings"}));
   var row=el("div",{class:"rowb"},
     b("big","Larger text: "+(M.big?"on":"off"),function(){menuDo(function(){M.big=!M.big;},"big");},{"aria-pressed":String(M.big)}),
@@ -971,16 +1011,18 @@ function drawMenu(focusKey){
     d.appendChild(el("p",{id:"visit-warn",text:"This will abandon the visit you are in the middle of: its keys, rules and curiosities. Endings and doors you have already unlocked are kept."}));
     d.appendChild(el("div",{class:"rowb"},
       b("visit-no","No, carry on with this visit",function(){menuArmed=null;drawMenu("visit");}),
-      b("visit-yes","Yes, abandon this visit and begin a new one",function(){ if(now()-menuDrawnAt<GRAVE_MS)return; if(!inStep()){catchUp();return;} closeMenu(); newVisit(); },{"aria-describedby":"visit-warn"})));
+      b("visit-yes","Yes, abandon this visit and begin a new one",function(){ if(now()-menuDrawnAt<GRAVE_MS){nudge(menuDrawnAt);return;} if(!inStep()){catchUp(true);return;} closeMenu(); newVisit(); },{"aria-describedby":"visit-warn"})));
+    d.appendChild(el("p",{id:"menu-wait",class:"wait2",role:"status"}));
   }else d.appendChild(el("div",{class:"rowb"},b("visit",midVisit?"Begin a new visit (keeps endings and new doors)…":"Begin a new visit (keeps endings and new doors)",function(){
       if(midVisit){menuArmed="visit";drawMenu("visit-no");}
-      else{ if(!inStep()){catchUp();return;} closeMenu(); newVisit(); }})));
+      else{ if(!inStep()){catchUp(true);return;} closeMenu(); newVisit(); }})));
   if(menuArmed==="forget"){
     d.appendChild(el("p",{id:"forget-warn",text:"This will forget every ending, every new door and every discovery, on every visit. It cannot be undone. Your text-size and motion settings are kept."}));
     d.appendChild(el("div",{class:"rowb"},
       b("forget-no","No, keep them",function(){menuArmed=null;drawMenu("forget");}),
-      b("forget-yes","Yes, forget every ending, door and discovery",function(){ if(now()-menuDrawnAt<GRAVE_MS)return; if(!inStep()){catchUp();return;}
+      b("forget-yes","Yes, forget every ending, door and discovery",function(){ if(now()-menuDrawnAt<GRAVE_MS){nudge(menuDrawnAt);return;} if(!inStep()){catchUp(true);return;}
         var keep={big:M.big,calm:M.calm}; M=freshMeta(); M.big=keep.big; M.calm=keep.calm; closeMenu(); newVisit(); },{"aria-describedby":"forget-warn"})));
+    d.appendChild(el("p",{id:"menu-wait",class:"wait2",role:"status"}));
   }else d.appendChild(el("div",{class:"rowb"},b("forget","Forget everything and start completely fresh…",function(){menuArmed="forget";drawMenu("forget-no");})));
   d.scrollTop=top;
   if(focusKey){var t=d.querySelector('[data-k="'+focusKey+'"]')||d.querySelector('[data-k="close"]'); if(t&&d.open)t.focus();}
@@ -995,8 +1037,8 @@ function drawMenu(focusKey){
     if(e.shiftKey&&(a===first||!d.contains(a))){e.preventDefault();last.focus();}
     else if(!e.shiftKey&&(a===last||!d.contains(a))){e.preventDefault();first.focus();}
   });
-  window.addEventListener("storage",function(e){ if(e.key!==null&&e.key!==KEY)return; if(!inStep())catchUp(); });
-  window.addEventListener("pageshow",function(e){ if(e.persisted&&!inStep())catchUp(); });
+  window.addEventListener("storage",function(e){ if(e.key!==null&&e.key!==KEY)return; if(!inStep())catchUp(false); });
+  window.addEventListener("pageshow",function(e){ if(e.persisted&&!inStep())catchUp(false); });
   window.addEventListener("resize",measure);
   /* Moving keyboard focus into the pinned bar must not throw the page back to the top. */
   var tabY=null, hud=document.getElementById("hud");
