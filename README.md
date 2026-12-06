@@ -19,8 +19,8 @@ The website began with four classic collections:
 
 DoorQuests now extends beyond those original doors:
 
-- **Universortals** — a gateway to additional established collections, including the Possibortals, Techortals, Discortals, Dwortals, and other destinations presented on the live site.
-- **Developortals** — developing and exploratory collections, including learning, career, childhood, thematic, and other future-facing experiences.
+- **Universortals** — the gateway to four categories: Imaginortals (playable, current intended scope complete), Developortals (playable, partially complete), Somedortals (concept only), and Knockortals (visitor ideas).
+- **Developortals** includes developing collections such as Chessortals and Literortals, which offer playable Early Access experiences.
 - **Possibortals** — an expanded family of experimental interactive experiences, with Original Possibortals and the named **Boundless**, **Resonance**, **Genesis**, and **Enigma** wings.
 
 **Availability varies by destination.** A collection page may include playable experiences, work in development, and conceptual previews. A listed experience is not necessarily published, independently playtested, or finally accepted.
@@ -28,7 +28,10 @@ DoorQuests now extends beyond those original doors:
 ## Repository structure
 
 - `index.html` — main DoorQuests landing page.
-- `universortals/` and `developortals/` — gateways for expanded and developing collections.
+- `stories/`, `cases/`, `challenges/`, `games/` — classic experience directories, respectively Doortals, Cluortals, Chaortals and Gamortals.
+- `universortals/`, `imaginortals/`, `developortals/`, `somedortals/`, `knockortals/` — expanded collection gateways.
+- `starthere/`, `discover/`, `discortals/` — orientation, discovery and exploration routes.
+- `docs/` — maintenance guidance and historical documents.
 - `possibortals/` — Possibortals directory; individual experiences may live in their own top-level collection folders.
 - `gradortals/`, `kidortals/`, and other collection folders — collection pages and individual experiences.
 - `assets/` — website imagery and supporting assets where present.
@@ -40,6 +43,17 @@ This is an orientation guide, not an exhaustive list of routes or a declaration 
 ## Development and availability
 
 The public website includes independent browser experiences with differing designs and capabilities. Some save optional settings or progress locally in the browser; others do not retain progress or have different persistence controls. Source publication, deployment, independent technical review, actual gameplay playtesting, and Founder approval are **distinct milestones**. Do not infer gameplay certification or final acceptance merely from a live link.
+
+## Local development and maintenance
+
+From an authorized local checkout, run a static HTTP server from the repository root (for example, `python -m http.server 8000 --bind 127.0.0.1`) and visit `http://127.0.0.1:8000/`. Root-relative links expect the repository root to be served. Prefer HTTP over opening individual files directly; local browser storage is origin-specific. Do not use a visitor's existing browser profile for destructive tests.
+
+- [Site map and status conventions](docs/site-map-and-status.md)
+- [Maintenance and release workflow](docs/maintenance-and-release.md)
+- [Accessibility and QA overview](docs/accessibility-and-qa.md)
+- [Linked door opening standard](docs/door-link-policy.md)
+
+Maintenance is coordinated by the project owner; report issues through the contact route below rather than assuming permission to publish or reuse content.
 
 ## Copyright, licenses, and trademarks
 
@@ -55,4 +69,4 @@ For experience feedback, bugs, accessibility concerns, permissions, and rights o
 
 ---
 
-**Documentation updated:** November 20, 2026. Earlier deployment-specific notes remain in Git history; this README describes the project rather than serving as a deployment trigger.
+**Documentation updated:** December 6, 2026. Earlier deployment-specific notes remain in Git history; this README describes the project rather than serving as a deployment trigger.

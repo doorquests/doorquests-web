@@ -1,0 +1,39 @@
+# DoorQuests — Site map and status conventions
+
+**Updated:** December 6, 2026  
+**Created by The Axiom Continuum.**
+
+This is a maintenance orientation map, not a release register or exhaustive catalog. The current public navigation and approved release records govern availability.
+
+| Public destination | Repository location |
+|---|---|
+| [Main entrance](https://doorquests.com/) | index.html |
+| [Start Here](https://doorquests.com/starthere/) | starthere/index.html |
+| [Discover](https://doorquests.com/discover/) | discover/index.html |
+| Doortals | homepage #stories; stories/ |
+| Cluortals | homepage #cluortals; cases/ |
+| Chaortals | homepage #challenges; challenges/ |
+| Gamortals | homepage #games; games/ |
+| [Universortals](https://doorquests.com/universortals/) | universortals/index.html |
+| [Discortals](https://doorquests.com/discortals/) | discortals/index.html |
+
+## Universortals
+
+| Gateway | Meaning |
+|---|---|
+| Imaginortals | Playable; current intended scope complete |
+| Developortals | Playable; partially complete |
+| Somedortals | Concept only; not playable |
+| Knockortals | Visitor ideas and creative contributions |
+
+Each gateway has its own top-level directory and index.html. Individual experiences may occupy separate top-level or nested directories. Do not assume a directory or HTML file is an approved public experience. Early Access indicates limited release, not completed qualification. Chessortals and Literortals are currently linked from Developortals with Early Access labels. Additional experiences can be linked directly from appropriate gateways without changing established experience URLs.
+
+## Compatibility and shared resources
+
+Preserve established URLs and saved-progress keys. The discovery/, enhanced/ and eterntortals/ routes are compatibility redirects, not additional collections. assets/ contains shared imagery, scripts and styles, including door-link-policy.css. Keep creator credit consistent and preserve required literary and third-party attributions. See [linked door policy](door-link-policy.md).
+
+CNAME and sitemap.xml govern custom-domain and discovery metadata respectively; sitemap entries must be reconciled against approved publication status. Do not index or promote evaluation candidates merely because they are deployed.
+
+Public contact and policies: [Contact](https://doorquests.com/contact.html), [Terms](https://doorquests.com/terms.html), [Privacy](https://doorquests.com/privacy.html). Historical documents describe their own dates; do not silently rewrite them.
+
+Maintenance owner: project maintainer, with Founder approval for changes to collection status and publication.
