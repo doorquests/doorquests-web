@@ -12,7 +12,7 @@ Linked doors remain real accessible HTML anchors. Preserve their actual destinat
 
 ## Implementation
 
-The site-wide stylesheet `/assets/door-link-policy.css` is loaded after page CSS on the root site, enhanced landing page, and DoorQuests gateway/collection hubs. Its narrow selectors prevent unlinked doors' leaves from rotating, while linked doors retain the existing animations.
+The shared stylesheet `/assets/door-link-policy.css` is loaded on the main entrance and applicable DoorQuests gateway/collection hubs. The former Enhanced View is now a compatibility redirect to the main entrance, not a separate landing page. Its narrow selectors prevent unlinked doors' leaves from rotating, while linked doors retain the existing animations.
 
 New door components should implement this rule natively rather than relying on overrides.
 
