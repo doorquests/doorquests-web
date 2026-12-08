@@ -1,6 +1,6 @@
 # DoorQuests — Site map and status conventions
 
-**Updated:** December 6, 2026  
+**Updated:** December 7, 2026  
 **Created by The Axiom Continuum.**
 
 This is a maintenance orientation map, not a release register or exhaustive catalog. The current public navigation and approved release records govern availability.
@@ -26,7 +26,11 @@ This is a maintenance orientation map, not a release register or exhaustive cata
 | Somedortals | Concept only; not playable |
 | Knockortals | Visitor ideas and creative contributions |
 
-Each gateway has its own top-level directory and index.html. Individual experiences may occupy separate top-level or nested directories. Do not assume a directory or HTML file is an approved public experience. Early Access indicates limited release, not completed qualification. Chessortals and Literortals are currently linked from Developortals with Early Access labels. Additional experiences can be linked directly from appropriate gateways without changing established experience URLs.
+Each gateway has its own top-level directory and index.html. Individual experiences may occupy separate top-level or nested directories. Do not assume a directory or HTML file is an approved public experience. Early Access indicates limited release, not completed qualification. Chessortals, Literortals and Etymortals are linked from Developortals with Early Access labels. Additional experiences can be linked directly from appropriate gateways without changing established experience URLs.
+
+## Placement of playable and unopened doors
+
+Following Gradortals and Dwortals, Developortals collection gateways list only approved playable experiences or playable branches. Unopened concepts belonging to partially playable collections belong in the Somedortals **Continue the Journey** section, with a targeted link from each collection gateway. Preserve concept numbering, titles and descriptions. On Founder-approved publication, move the relevant concept entry to its playable collection gateway; do not duplicate entries or imply a release commitment. Imaginortals houses realized playable experiences, Somedortals houses concept-only entries, and Knockortals receives suggestions. Early Access and existing release gates remain unchanged.
 
 ## Compatibility and shared resources
 

@@ -9,7 +9,7 @@ Chess learning and interactive exploration across eight envisioned doors: fundam
 ## Current collection
 
 - Door 001 — [The Foundations of Chess](foundations/index.html): Early Access.
-- Seven further doors remain in development according to the collection gateway.
+- Seven unopened doors are presented in [Somedortals](../somedortals/index.html#chessortals) as concepts, not playable experiences.
 - [index.html](index.html) — collection gateway and visitor-facing availability labels.
 
 Early Access does not establish complete accessibility conformance or final technical qualification. Use a single browser tab and device when evaluating saved progress.
