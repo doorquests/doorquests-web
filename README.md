@@ -20,7 +20,7 @@ The website began with four classic collections:
 DoorQuests now extends beyond those original doors:
 
 - **Universortals** — the gateway to four categories: Imaginortals (playable, current intended scope complete), Developortals (playable, partially complete), Somedortals (concept only), and Knockortals (visitor ideas).
-- **Developortals** includes developing collections such as Chessortals and Literortals, which offer playable Early Access experiences.
+- **Developortals** includes developing collections such as Chessortals, Literortals and Etymortals, which offer playable Early Access experiences.
 - **Possibortals** — an expanded family of experimental interactive experiences, with Original Possibortals and the named **Boundless**, **Resonance**, **Genesis**, and **Enigma** wings.
 
 **Availability varies by destination.** A collection page may include playable experiences, work in development, and conceptual previews. A listed experience is not necessarily published, independently playtested, or finally accepted.
