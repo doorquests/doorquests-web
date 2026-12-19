@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="index, follow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-1+vG5VrzINbrY5TKX4NUWdA2j8l6FkL6K9FFwwFM2iI='; script-src 'sha256-uJ9pgZK2Vyc3FvmVO3LiG9ySukJnnc/Sxp9X/rZ5sKw=' 'sha256-u4DSqst3aBT0TtWjkIPgxAicDYpWSzuoUd/1DecOePg='; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>The Honest River: Raft Ledger of Reedmarrow · DoorQuests Fortals</title>
+<style>
+/* ---------- Base ---------- */
+:root{
+  --ink:#24201a; --ink-soft:#4a4236; --paper:#fbf5e6; --paper-2:#f3e8cf; --line:#b9a57e;
+  --willow:#3f6b3a; --willow-dark:#2b4a28; --river:#2f6f86; --river-deep:#1f4f63; --river-light:#cfe6ec;
+  --reed:#d9b45a; --reed-dark:#a07a22; --apple:#b3362c; --honey:#c98a10;
+  --ok:#1f6b33; --bad:#9b1c1c; --warn:#7a4b00; --focus:#0b57d0;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:#e9e1cc;line-height:1.5;font-size:1rem}
+h1,h2,h3,h4{font-family:Georgia,"Times New Roman",serif;line-height:1.2;margin:.2em 0 .4em}
+h1{font-size:clamp(1.45rem,4.5vw,2.2rem)} h2{font-size:clamp(1.2rem,3.6vw,1.6rem)} h3{font-size:1.1rem}
+p{margin:.4em 0 .7em}
+a{color:var(--river-deep)}
+button,select,textarea,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;padding:.5rem 1rem;z-index:10}
+.skip:focus{left:.5rem;top:.5rem}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(.5rem,2vw,1.25rem)}
+header.site{background:linear-gradient(180deg,#2b4a28,#3f6b3a);color:#fff8e6}
+header.site .wrap{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}
+header.site .crumbs{font-size:.85rem;opacity:.95}
+header.site h1{margin:0;color:#fff8e6}
+.badge{display:inline-block;font-size:.75rem;border:1px solid currentColor;border-radius:999px;padding:.05rem .55rem;margin-left:.3rem;vertical-align:middle}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(.75rem,2.4vw,1.25rem);box-shadow:0 2px 0 rgba(60,40,10,.08);margin:.75rem 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-height:44px;min-width:44px;padding:.45rem .9rem;border-radius:10px;border:2px solid var(--willow-dark);background:#fffdf6;color:var(--ink);cursor:pointer;font-weight:600;text-align:center}
+.btn:hover{background:#f1f7e9}
+.btn.primary{background:var(--willow);border-color:var(--willow-dark);color:#fff}
+.btn.primary:hover{background:var(--willow-dark)}
+.btn.primary kbd{color:var(--ink)}
+.btn.danger{border-color:var(--bad);color:var(--bad)}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.muted{color:var(--ink-soft)}
+.small{font-size:.9rem}
+kbd{font-family:ui-monospace,Menlo,Consolas,monospace;background:#fff;border:1px solid #9b8a66;border-bottom-width:2px;border-radius:5px;padding:0 .35em;font-size:.85em}
+.note{border-left:5px solid var(--reed-dark);background:#fff8e3;padding:.5rem .8rem;border-radius:6px}
+.speech{display:flex;gap:.8rem;align-items:flex-start}
+.speech svg{flex:0 0 auto}
+.speech .bubble{background:#fff;border:1px solid var(--line);border-radius:14px;padding:.6rem .9rem;position:relative}
+
+/* ---------- Opening ---------- */
+.opening{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
+@media (min-width:760px){.opening{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:center}}
+.scene{border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);background:#cfe6ec}
+.scene svg{display:block;width:100%;height:auto}
+.demo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:.6rem 0}
+.demo .d{background:#fff;border:1px solid var(--line);border-radius:10px;padding:.6rem;text-align:center}
+.demo .bundle-vis{margin:0 auto .4rem}
+
+/* ---------- Layout of play ---------- */
+.play{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
+@media (min-width:980px){.play{grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:start}}
+.stage-head{display:flex;flex-wrap:wrap;gap:.4rem 1rem;align-items:baseline;justify-content:space-between}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.35rem}
+.steps li{font-size:.82rem;border:1px solid var(--line);border-radius:999px;padding:.1rem .6rem;background:#fff}
+.steps li[aria-current="step"]{background:var(--willow);color:#fff;border-color:var(--willow-dark);font-weight:700}
+.steps li.done::before{content:"✓ "}
+.conditions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;margin:.4rem 0}
+.conditions div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:.35rem .4rem;text-align:center;font-size:.9rem}
+.conditions .shallow{border:2px dashed var(--warn);background:#fff6e5}
+.crit{display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem}
+@media (min-width:600px){.crit{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.crit ul{margin:.2rem 0 0;padding-left:1.1rem}
+
+/* ---------- Raft grid ---------- */
+.river{background:
+   repeating-linear-gradient(170deg,rgba(255,255,255,.10) 0 6px,rgba(255,255,255,0) 6px 22px),
+   linear-gradient(180deg,#3d8aa3,#2f6f86 60%,#255d72);
+  border-radius:var(--radius);padding:.6rem;border:2px solid var(--river-deep)}
+.raft{display:grid;grid-template-columns:2.1rem repeat(3,minmax(0,1fr));gap:.35rem}
+.raft .colhead{color:#fff;text-align:center;font-weight:700;font-size:.85rem;line-height:1.2;padding:.25rem .1rem;border-radius:8px;background:rgba(10,40,55,.35)}
+.raft .colhead .w{display:block;font-weight:500;font-size:.78rem}
+.raft .colhead.shallow{background:rgba(122,75,0,.85);outline:2px dashed #ffe0a3;outline-offset:-4px}
+.raft .rowhead{color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.9rem;background:rgba(10,40,55,.35);border-radius:8px}
+.cell{position:relative;height:108px;overflow:hidden;border-radius:10px;cursor:pointer;border:3px solid #6b4f12;padding:.3rem .3rem .25rem;
+  background:repeating-linear-gradient(90deg,#e7c66f 0 7px,#d4ad4c 7px 9px,#e3bf63 9px 15px,#c99f3c 15px 16px);
+  box-shadow:inset 0 -6px 0 rgba(90,60,10,.25);display:flex;flex-direction:column;justify-content:space-between;font-size:.8rem;color:#2a1d05;user-select:none;-webkit-user-select:none}
+.cell.double{border-width:3px;border-style:double;border-color:#4d3608;border-width:6px;
+  background:repeating-linear-gradient(90deg,#d8b04f 0 7px,#b88c2a 7px 9px,#cfa444 9px 15px,#a87d1e 15px 16px);
+  box-shadow:inset 0 -10px 0 rgba(70,45,5,.35),0 4px 0 #7d5a12}
+.cell .top{display:flex;justify-content:space-between;gap:.2rem;font-weight:700}
+.cell .bund{background:rgba(255,250,235,.92);border-radius:6px;padding:0 .3rem}
+.cell .cargo{display:flex;align-items:center;gap:.25rem;background:rgba(255,250,235,.95);border-radius:6px;padding:.1rem .25rem;font-weight:700;align-self:flex-start}
+.cell .cargo svg{width:22px;height:22px;flex:0 0 auto}
+.cell .meta{background:rgba(255,250,235,.92);border-radius:6px;padding:0 .3rem;font-size:.74rem;line-height:1.25;white-space:nowrap;overflow:hidden}
+.cell .meta span{display:block}
+.cell .top,.cell .cargo{white-space:nowrap;overflow:hidden}
+.cell .cargo.none{opacity:.75}
+.rowgrp{display:contents}
+.mt{margin-top:.6rem}
+.sprite{position:absolute}
+.errtext{color:var(--bad)}
+.feedback{margin:.5rem 0;border-radius:10px;padding:.4rem .6rem;font-weight:600;font-size:.92rem;line-height:1.35}
+.feedback:empty{display:none}
+.feedback.warn{border:3px solid var(--bad);background:#fff1f1;color:#5c0f0f}
+.feedback.warn::before{content:"⚠ ";}
+.feedback.info{border:2px solid var(--willow);background:#eef6e9;color:#1d3a1b}
+.nextstep{border:2px solid var(--willow);background:#eef6e9;border-radius:10px;padding:.45rem .7rem;margin:.4rem 0}
+.histbox{border:2px dashed #6b6253;background:#f4f0e6;border-radius:10px;padding:.5rem .7rem;margin:.3rem 0}
+dialog.confirm-dlg{border:3px solid var(--bad);border-radius:14px;padding:1rem 1.1rem;max-width:min(92vw,30rem);background:#fffaf5;color:var(--ink)}
+dialog.confirm-dlg::backdrop{background:rgba(30,20,10,.55)}
+.cell[aria-selected="true"]{outline:4px solid #fff;outline-offset:1px;box-shadow:0 0 0 7px #0b57d0}
+.cell:focus-visible{outline:4px solid #fff;outline-offset:1px;box-shadow:0 0 0 7px #0b57d0}
+.cell.carry-src{outline:4px dashed #fff}
+.cell .flag{position:absolute;right:2px;top:2px;background:var(--bad);color:#fff;border-radius:6px;padding:0 .3rem;font-size:.7rem;font-weight:800;border:2px solid #fff}
+.cell.failing{background-image:repeating-linear-gradient(45deg,rgba(155,28,28,.28) 0 6px,rgba(0,0,0,0) 6px 12px),repeating-linear-gradient(90deg,#e7c66f 0 7px,#d4ad4c 7px 9px,#e3bf63 9px 15px,#c99f3c 15px 16px)}
+.cell .cargo .short{display:none}
+@media (max-width:420px){
+  .card{padding:.6rem}
+  .river{padding:.35rem}
+  .raft{grid-template-columns:1.3rem repeat(3,minmax(0,1fr));gap:.22rem}
+  .cell{height:112px;font-size:.74rem;padding:.2rem .18rem}
+  .cell.double{border-width:4px}
+  .cell .bund .bt{display:block}
+  .cell .cargo .long{display:none}
+  .cell .cargo .short{display:inline}
+  .cell .cargo svg{width:18px;height:18px}
+  .cell .meta{font-size:.7rem}
+  .cell .flag .fl{display:none}
+}
+.legend{color:#fff;font-size:.82rem;margin:.45rem 0 0}
+
+/* ---------- Tools ---------- */
+.toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
+@media (min-width:520px){.toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.toolbar .btn{width:100%;font-size:.92rem}
+.selinfo{background:#fff;border:1px solid var(--line);border-radius:10px;padding:.5rem .7rem;margin:.5rem 0}
+.meters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;margin:.5rem 0}
+.meter{background:#fff;border:1px solid var(--line);border-radius:10px;padding:.4rem .6rem;font-size:.9rem}
+.meter b{font-size:1.05rem}
+.meter.over{border:2px solid var(--bad)}
+.bar{height:8px;background:#eadfc3;border-radius:4px;margin-top:.25rem;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--reed-dark)}
+.dock{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.3rem}
+.crate{display:inline-flex;align-items:center;gap:.2rem;background:#fff;border:1px solid var(--line);border-radius:8px;padding:.1rem .35rem;font-size:.82rem;font-weight:700}
+.crate svg{width:20px;height:20px}
+.crate.gone{opacity:.45;text-decoration:line-through}
+
+/* ---------- Results ---------- */
+.result h3{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.verdict{display:inline-block;border-radius:8px;padding:.05rem .6rem;font-weight:800;color:#fff}
+.verdict.pass{background:var(--ok)} .verdict.fail{background:var(--bad)} .verdict.stale{background:#6b6253}
+.checks{list-style:none;padding:0;margin:.4rem 0}
+.checks li{display:grid;grid-template-columns:2.2rem minmax(0,1fr);gap:.4rem;padding:.4rem 0;border-top:1px dashed #d5c49c}
+.checks .mark{font-weight:900;text-align:center;border-radius:6px;padding:.05rem 0;font-size:.8rem;align-self:start}
+.checks .mark.ok{background:#e1f2e4;color:var(--ok);border:1px solid var(--ok)}
+.checks .mark.no{background:#fbe4e4;color:var(--bad);border:1px solid var(--bad)}
+.linkbtn{background:none;border:none;color:var(--river-deep);text-decoration:underline;cursor:pointer;padding:.25rem .15rem;min-height:32px;font-weight:600}
+.stalebox{border:2px dashed #6b6253;background:#f4f0e6;border-radius:10px;padding:.5rem .7rem}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:.5rem .8rem;margin:.5rem 0;background:#fff}
+legend{font-weight:700;padding:0 .3rem}
+.choice{display:flex;gap:.5rem;align-items:flex-start;min-height:40px;padding:.25rem 0}
+.choice input{width:22px;height:22px;margin-top:.15rem;flex:0 0 auto}
+textarea{width:100%;min-height:4.2rem;border:1px solid #8d7b55;border-radius:8px;padding:.45rem;background:#fffefa}
+select{min-height:44px;border:1px solid #8d7b55;border-radius:8px;padding:.3rem .5rem;background:#fff;max-width:100%}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{border-bottom:1px solid #e2d6b8;padding:.35rem .45rem;text-align:left;vertical-align:top}
+th{background:#f6eedb}
+.history{list-style:none;margin:0;padding:0}
+.history li{border-top:1px dashed #d5c49c;padding:.35rem 0;display:flex;flex-wrap:wrap;gap:.3rem .7rem;align-items:center;font-size:.9rem}
+.tag{font-size:.75rem;font-weight:800;border-radius:6px;padding:0 .4rem;border:1px solid}
+.tag.pass{color:var(--ok)} .tag.fail{color:var(--bad)} .tag.ref{color:#5a3e8a}
+.refbanner{border:3px double #5a3e8a;background:#f3eefb;border-radius:10px;padding:.5rem .7rem}
+pre.ledger{white-space:pre-wrap;word-break:break-word;background:#fffdf6;border:1px solid var(--line);border-radius:10px;padding:.8rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;max-height:70vh;overflow:auto}
+.confirm{border:2px solid var(--bad);background:#fff3f3;border-radius:10px;padding:.6rem .8rem;margin-top:.5rem}
+footer{font-size:.85rem;color:var(--ink-soft);padding:1rem 0 2rem}
+details summary{cursor:pointer;font-weight:700;min-height:32px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:no-preference){
+  .bob{animation:bob 4s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+}
+@media print{
+  body{background:#fff}
+  .skip,#announcer,dialog{display:none!important}
+  /* Ledger-only print path (Print ledger button): body > main#main > div#app > section#ledgerSection */
+  body.print-ledger > :not(main){display:none!important}
+  body.print-ledger main > :not(#app){display:none!important}
+  body.print-ledger #app > :not(#ledgerSection){display:none!important}
+  body.print-ledger #ledgerSection{display:block!important;border:none;box-shadow:none;margin:0;padding:0;background:#fff}
+  body.print-ledger #ledgerSection .noprint{display:none!important}
+  body.print-ledger main.wrap{max-width:none;padding:0}
+  body.print-ledger pre.ledger{max-height:none;overflow:visible;border:none;padding:0;background:#fff;font-size:9.5pt;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;orphans:3;widows:3}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the raft workshop</a>
+<header class="site">
+  <div class="wrap">
+    <svg width="46" height="56" viewBox="0 0 46 56" aria-hidden="true" focusable="false">
+      <path d="M4 54V22C4 10 12 3 23 3s19 7 19 19v32z" fill="#6b4a2a" stroke="#fff3d0" stroke-width="2"/>
+      <path d="M9 54V23c0-8 6-14 14-14s14 6 14 14v31z" fill="#8a6136"/>
+      <circle cx="31" cy="34" r="2.4" fill="#ffd36b"/>
+      <path d="M6 18c4 8 3 16 2 26M40 18c-4 8-3 16-2 26M14 6c-2 9-2 15 0 24M32 6c2 9 2 15 0 24" stroke="#9ccc7a" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <div class="crumbs">DoorQuests · Gradortals · Fortals · Engineering Design #001 <span class="badge">R1</span></div>
+      <h1>The Honest River: Raft Ledger of Reedmarrow</h1>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div id="app">
+    <!-- Opening -->
+    <section id="opening" class="card" aria-labelledby="openingTitle">
+      <div class="opening">
+        <div class="scene" role="img" aria-label="A willow trunk with a carved door, open onto a sunny river. Reed bundles are stacked on the dock beside six harvest crates, and the ferrywoman waves from the bank.">
+          <svg viewBox="0 0 400 300" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe9b7"/><stop offset="1" stop-color="#cfe6ec"/></linearGradient>
+              <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4e9ab3"/><stop offset="1" stop-color="#1f4f63"/></linearGradient>
+            </defs>
+            <rect width="400" height="300" fill="url(#sky)"/>
+            <circle cx="330" cy="55" r="26" fill="#ffd36b" opacity=".9"/>
+            <path d="M0 150 Q100 120 200 140 T400 130 V300 H0z" fill="#7aa35a"/>
+            <path d="M0 190 Q120 175 230 188 T400 182 V300 H0z" fill="url(#water)"/>
+            <g stroke="#ffffff" stroke-opacity=".35" stroke-width="3" fill="none" stroke-linecap="round">
+              <path d="M30 220h40M120 240h60M250 215h50M300 260h70M60 270h50"/>
+            </g>
+            <!-- willow trunk with door -->
+            <path d="M20 190 C25 120 30 80 70 60 C110 80 115 120 120 190z" fill="#6b4a2a"/>
+            <path d="M48 190 V120 C48 100 92 100 92 120 V190z" fill="#3a2614"/>
+            <path d="M52 190 V122 C52 108 64 104 70 104 C76 104 88 108 88 122 V190z" fill="#f7d98b"/>
+            <path d="M52 190 L42 196 V126 C42 110 50 104 52 104z" fill="#8a6136"/>
+            <g stroke="#5f8f44" stroke-width="3" fill="none" stroke-linecap="round">
+              <path d="M40 66 C30 100 28 130 30 160M60 52 C52 90 50 120 52 140M80 52 C90 90 92 120 90 150M100 66 C112 100 114 130 112 165M70 50 C66 80 66 100 68 110"/>
+            </g>
+            <!-- dock and reeds -->
+            <rect x="150" y="176" width="120" height="10" fill="#8a6136"/>
+            <rect x="156" y="186" width="6" height="22" fill="#6b4a2a"/><rect x="258" y="186" width="6" height="22" fill="#6b4a2a"/>
+            <g fill="#d9b45a" stroke="#a07a22">
+              <rect x="158" y="164" width="34" height="12" rx="5"/><rect x="196" y="164" width="34" height="12" rx="5"/><rect x="176" y="152" width="34" height="12" rx="5"/>
+            </g>
+            <!-- crates -->
+            <g>
+              <rect x="236" y="152" width="22" height="24" fill="#a8702e" stroke="#5c3a12"/><circle cx="247" cy="150" r="6" fill="#b3362c"/>
+              <rect x="212" y="156" width="20" height="20" fill="#c98a10" stroke="#6b4806"/><rect x="216" y="150" width="12" height="7" fill="#f2c14e" stroke="#6b4806"/>
+            </g>
+            <!-- raft -->
+            <g class="bob">
+              <rect x="190" y="222" width="110" height="16" rx="6" fill="#d9b45a" stroke="#6b4f12" stroke-width="2"/>
+              <path d="M200 222v16M215 222v16M230 222v16M245 222v16M260 222v16M275 222v16M290 222v16" stroke="#a07a22"/>
+            </g>
+            <!-- Odalys -->
+            <g>
+              <ellipse cx="330" cy="168" rx="14" ry="5" fill="#000" opacity=".15"/>
+              <rect x="322" y="128" width="16" height="36" rx="6" fill="#2f6f86"/>
+              <circle cx="330" cy="118" r="10" fill="#c48a5c"/>
+              <path d="M314 112 Q330 98 346 112z" fill="#a07a22"/><rect x="312" y="110" width="36" height="4" rx="2" fill="#6b4f12"/>
+              <path d="M338 132 L352 116" stroke="#c48a5c" stroke-width="5" stroke-linecap="round"/>
+              <path d="M318 130 L304 176" stroke="#6b4a2a" stroke-width="3" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </div>
+        <div>
+          <h2 id="openingTitle">A willow door opens onto Reedmarrow</h2>
+          <div class="speech">
+            <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true" focusable="false"><circle cx="27" cy="27" r="26" fill="#cfe6ec" stroke="#2f6f86" stroke-width="2"/><circle cx="27" cy="25" r="10" fill="#c48a5c"/><path d="M12 22 Q27 6 42 22z" fill="#a07a22"/><rect x="10" y="20" width="34" height="4" rx="2" fill="#6b4f12"/><path d="M14 52 Q27 36 40 52" fill="#2f6f86"/></svg>
+            <div class="bubble">
+              <p><strong>Ferrywoman Odalys Penhallow:</strong> “Welcome! The orchard's harvest has to cross the river today: four apple crates and two honey crates. I need a reed raft, and I need an engineer to design it.”</p>
+              <p>“This river is honest. It never cheats and never guesses. Test the same raft on the same water and you'll get the same answer every time.”</p>
+            </div>
+          </div>
+          <h3>The river's rule</h3>
+          <div class="demo">
+            <div class="d">
+              <div class="bundle-vis" aria-hidden="true"><svg width="90" height="34" viewBox="0 0 90 34"><rect x="2" y="14" width="86" height="16" rx="7" fill="#e3bf63" stroke="#6b4f12" stroke-width="2"/><path d="M14 14v16M26 14v16M38 14v16M50 14v16M62 14v16M74 14v16" stroke="#a07a22"/><path d="M0 26h90" stroke="#2f6f86" stroke-width="2" stroke-dasharray="4 3"/></svg></div>
+              <strong>Single bundle</strong><br>Carries up to <strong>5 pebbles</strong><br>Sits <strong>1 hand</strong> deep
+            </div>
+            <div class="d">
+              <div class="bundle-vis" aria-hidden="true"><svg width="90" height="34" viewBox="0 0 90 34"><rect x="2" y="2" width="86" height="14" rx="7" fill="#d8b04f" stroke="#4d3608" stroke-width="2"/><rect x="2" y="16" width="86" height="16" rx="7" fill="#cfa444" stroke="#4d3608" stroke-width="2"/><path d="M0 18h90" stroke="#2f6f86" stroke-width="2" stroke-dasharray="4 3"/></svg></div>
+              <strong>Double bundle</strong><br>Carries up to <strong>10 pebbles</strong><br>Sits <strong>2 hands</strong> deep
+            </div>
+          </div>
+          <p class="note small">More bundles carry more, but they sit deeper and use up your reeds. Pebbles and hands are made-up units for this river. This is a story model, not real boat safety advice.</p>
+          <p class="small muted">Progress lasts only while this page stays open, and nothing is saved or sent anywhere. At the end you can download your Float Ledger.</p>
+          <p class="small">Please report any issues you encounter to <a href="mailto:knock@doorquests.com">knock@doorquests.com</a>. Thank you for helping us improve DoorQuests!</p>
+          <div class="row"><button class="btn primary" id="startBtn" type="button">Step onto the dock</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main play area -->
+    <section id="playArea" class="hidden" aria-labelledby="caseTitle">
+      <div class="card">
+        <div class="stage-head">
+          <h2 id="caseTitle" tabindex="-1">Case</h2>
+          <ol class="steps" id="steps" aria-label="Journey progress"></ol>
+        </div>
+        <div id="caseStory"></div>
+        <h3 class="small mt" id="waterHead">Water here (deepest each column can safely sit)</h3>
+        <div class="conditions" id="conditions"></div>
+        <details id="critDetails" open>
+          <summary>Criteria and constraints for every stretch</summary>
+          <div class="crit">
+            <div><strong>Criteria</strong> (what the raft must do)
+              <ul><li>Carry the whole harvest: 4 apple crates (8 pebbles each) and 2 honey crates (4 each), one crate per cell at most.</li>
+              <li>Ride level: the Left column's crates and the Right column's crates differ by <strong>4 pebbles or less</strong>. Middle crates count for neither side.</li></ul></div>
+            <div><strong>Constraints</strong> (limits it must obey)
+              <ul><li>Every cell has 1 or 2 bundles, and the whole raft uses <strong>18 bundles or fewer</strong>.</li>
+              <li>A crate can't be heavier than its cell's bundles can carry (single 5, double 10).</li>
+              <li>No cell can sit deeper than the water under it, even an empty one.</li></ul></div>
+          </div>
+        </details>
+        <p class="small muted mt" id="sessionNote">Your progress lasts only while this page stays open. Refreshing or closing it starts over, so download your Float Ledger when you finish.</p>
+      </div>
+
+      <div class="play">
+        <!-- Left: workshop -->
+        <div>
+          <section class="card" aria-labelledby="workshopTitle">
+            <h2 id="workshopTitle">Your raft workshop</h2>
+            <p class="small muted" id="lockNote"></p>
+            <div class="river">
+              <div class="raft" id="raft" role="grid" aria-label="Raft grid: 4 rows by 3 columns. Use arrow keys to move between cells." aria-describedby="gridHelp" aria-rowcount="5" aria-colcount="4"></div>
+              <p class="legend" id="gridHelp">Click or tap a cell to select it, or use the arrow keys. A thick double border means a double bundle. A red “!” tag and stripes mark a problem from the latest test.</p>
+            </div>
+            <div class="toolbar mt" role="group" aria-label="Edit the selected cell" id="toolbar">
+              <button class="btn" type="button" id="bSingle">Single bundle <kbd>1</kbd></button>
+              <button class="btn" type="button" id="bDouble">Double bundle <kbd>2</kbd></button>
+              <button class="btn" type="button" id="bApple">Place apple <kbd>A</kbd></button>
+              <button class="btn" type="button" id="bHoney">Place honey <kbd>H</kbd></button>
+              <button class="btn" type="button" id="bMove">Move crate <kbd>M</kbd></button>
+              <button class="btn" type="button" id="bRemove">Remove crate <kbd>X</kbd></button>
+              <button class="btn" type="button" id="bUndo">Undo <kbd>U</kbd></button>
+              <button class="btn" type="button" id="bCancel">Cancel move <kbd>Esc</kbd></button>
+            </div>
+            <div class="feedback" id="feedback"></div>
+            <div class="selinfo" id="selInfo"></div>
+            <div class="meters" id="meters">
+              <div class="meter" id="mBudget"></div>
+              <div class="meter" id="mBalance"></div>
+            </div>
+            <div class="meter" id="mDock"></div>
+            <details class="small mt" id="keysHelp">
+              <summary>Keyboard keys (when a raft cell has focus)</summary>
+              <ul>
+                <li><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> move between cells, and <kbd>Home</kbd>/<kbd>End</kbd> jump to a row's ends</li>
+                <li><kbd>1</kbd> single bundle, <kbd>2</kbd> double bundle</li>
+                <li><kbd>A</kbd> place an apple crate, <kbd>H</kbd> place a honey crate, <kbd>X</kbd> remove a crate</li>
+                <li><kbd>M</kbd> pick up a crate, then <kbd>M</kbd> or <kbd>Enter</kbd> on another cell to put it down. <kbd>Esc</kbd> (or the Cancel move button) puts it back. While you carry a crate, other edits wait until you put it down or cancel.</li>
+                <li><kbd>U</kbd> undo, <kbd>T</kbd> run the test, <kbd>I</kbd> inspect the test results, <kbd>C</kbd> compare rafts</li>
+              </ul>
+              <p>Shortcuts work only on the raft grid. They never change text you are typing.</p>
+            </details>
+          </section>
+        </div>
+
+        <!-- Right: predict / test / results -->
+        <div>
+          <section class="card" id="priorSection" aria-labelledby="priorTitle"></section>
+
+          <section class="card" aria-labelledby="predTitle" id="predSection">
+            <h2 id="predTitle">Predict</h2>
+            <fieldset id="predFieldset">
+              <legend id="predLegend">Will this raft pass here?</legend>
+              <label class="choice"><input type="radio" name="pred" value="pass"> <span>Yes, it will pass every check</span></label>
+              <label class="choice"><input type="radio" name="pred" value="fail"> <span>No, something will fail</span></label>
+              <label class="choice"><input type="radio" name="pred" value="unsure"> <span>I'm not sure yet</span></label>
+              <label for="predReason" class="small"><strong>Why?</strong> (optional, in your own words)</label>
+              <textarea id="predReason" maxlength="400"></textarea>
+            </fieldset>
+            <p class="small muted" id="predNote"></p>
+            <div class="row">
+              <button class="btn primary" type="button" id="testBtn">Run Test <kbd>T</kbd></button>
+              <button class="btn" type="button" id="compareBtn">Compare rafts <kbd>C</kbd></button>
+            </div>
+          </section>
+
+          <section class="card result" id="resultSection" aria-labelledby="resultTitle">
+            <h2 id="resultTitle" tabindex="-1">Test results</h2>
+            <div id="resultBody"><p class="muted">No test yet. Build, predict, then run a test.</p></div>
+          </section>
+
+          <section class="card" id="recordSection" aria-labelledby="recordTitle"></section>
+        </div>
+      </div>
+
+      <section class="card" id="compareSection" aria-labelledby="compareTitle">
+        <h2 id="compareTitle" tabindex="-1">Compare rafts</h2>
+        <div class="row">
+          <label>First raft <select id="cmpA"></select></label>
+          <label>Second raft <select id="cmpB"></select></label>
+        </div>
+        <div id="compareBody"></div>
+      </section>
+
+      <section class="card" aria-labelledby="histTitle">
+        <h2 id="histTitle">Test history</h2>
+        <p class="small muted">Every test is saved exactly as it happened. Later changes never rewrite earlier results.</p>
+        <ul class="history" id="historyList"></ul>
+      </section>
+    </section>
+
+    <!-- Ledger -->
+    <section id="ledgerSection" class="card hidden" aria-labelledby="ledgerTitle">
+      <h2 id="ledgerTitle" tabindex="-1">Your Float Ledger</h2>
+      <p class="noprint">Odalys stamps your ledger with a reed seal. It records <strong>your</strong> rafts, your predictions and your own words, together with what the river measured.</p>
+      <div class="row noprint">
+        <button class="btn primary" type="button" id="dlBtn">Download ledger (.txt)</button>
+        <button class="btn" type="button" id="printBtn">Print ledger</button>
+      </div>
+      <pre class="ledger" id="ledgerText" tabindex="0" aria-label="Float Ledger text"></pre>
+    </section>
+
+    <section class="card" aria-labelledby="resetTitle">
+      <h2 id="resetTitle" class="small">Start over</h2>
+      <button class="btn danger" type="button" id="resetBtn" aria-haspopup="dialog">Reset the whole quest…</button>
+    </section>
+  </div>
+  <div id="announcer" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
+  <footer>Created by The Axiom Continuum · DoorQuests · Fortals Engineering Design #001 · R1. All pebbles, hands and river rules are made up for this story and are not real buoyancy physics or boating guidance.</footer>
+</main>
+
+<dialog id="resetConfirm" class="confirm-dlg" aria-labelledby="resetQ" aria-describedby="resetD">
+  <h2 id="resetQ">Discard everything?</h2>
+  <p id="resetD">Every raft, test, prediction and reflection will be discarded. This can't be undone.</p>
+  <div class="row">
+    <button class="btn" type="button" id="resetNo">No, keep playing</button>
+    <button class="btn danger" type="button" id="resetYes">Yes, discard everything</button>
+  </div>
+</dialog>
+
+<svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-apple" viewBox="0 0 24 24"><rect x="2" y="9" width="20" height="13" rx="2" fill="#a8702e" stroke="#5c3a12"/><path d="M2 14h20" stroke="#5c3a12"/><circle cx="8" cy="7" r="4" fill="#b3362c"/><circle cx="15" cy="7" r="4" fill="#c4473a"/><path d="M8 3l1-2" stroke="#3f6b3a" stroke-width="1.5"/></symbol>
+  <symbol id="i-honey" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="15" rx="3" fill="#c98a10" stroke="#6b4806"/><rect x="7" y="3" width="10" height="5" rx="1" fill="#f2c14e" stroke="#6b4806"/><path d="M9 13h6M9 16h6" stroke="#fff3c4" stroke-width="1.5"/></symbol>
+</svg>
+
+<script>
+/*RULES-BEGIN*/
+/* ===========================================================================
+   ReedRules: the authoritative, pure rules of the honest river.
+   No DOM access and no hidden state. evaluate(design, caseId) takes a raft
+   snapshot and an environment and returns criterion-by-criterion results
+   with exact integer totals and the specific failing cells. The UI, the
+   ledger and the review hook all render from this one evaluator.
+   =========================================================================== */
+const ReedRules = (function () {
+  'use strict';
+  function deepFreeze(o) {
+    if (o && typeof o === 'object' && !Object.isFrozen(o)) {
+      Object.freeze(o);
+      Object.getOwnPropertyNames(o).forEach(function (k) { deepFreeze(o[k]); });
+    }
+    return o;
+  }
+  var COLS = ['L', 'M', 'R'];
+  var ROWS = [1, 2, 3, 4];
+  var COL_NAMES = { L: 'Left', M: 'Middle', R: 'Right' };
+  var CELL_IDS = [];
+  ROWS.forEach(function (r) { COLS.forEach(function (c) { CELL_IDS.push(c + r); }); });
+  // Fictional river model (Founder-approved spec §4.1)
+  var BUNDLES = { 1: { capacity: 5, depth: 1, name: 'single' }, 2: { capacity: 10, depth: 2, name: 'double' } };
+  var CARGO = { apple: { load: 8, count: 4, name: 'apple crate' }, honey: { load: 4, count: 2, name: 'honey crate' } };
+  var BUNDLE_BUDGET = 18;
+  var BALANCE_LIMIT = 4;
+  // Authored environments (spec §4.2). Depth applies to every row of a column.
+  var CASES = {
+    A: { id: 'A', name: 'Upper Pool', water: { L: 3, M: 3, R: 3 } },
+    B: { id: 'B', name: 'Mill Shallows', water: { L: 1, M: 3, R: 3 } },
+    C: { id: 'C', name: 'Return Run', water: { L: 3, M: 3, R: 1 } }
+  };
+  var CASE_IDS = ['A', 'B', 'C'];
+  var own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  /** Only the exact strings "A", "B", "C" name an environment (never inherited names such as "constructor"). */
+  function envFor(caseId) { return (typeof caseId === 'string' && CASE_IDS.indexOf(caseId) !== -1 && own(CASES, caseId)) ? CASES[caseId] : null; }
+
+  /** A fresh prototype: 12 single bundles, no cargo. Editable, not a passing delivery. */
+  function freshDesign() {
+    var cells = {};
+    CELL_IDS.forEach(function (id) { cells[id] = { bundles: 1, cargo: null }; });
+    return { cells: cells };
+  }
+  /** Build a design from lists (used for labelled reference prototypes and tests). */
+  function designFrom(spec) {
+    var d = freshDesign();
+    (spec.doubles || []).forEach(function (id) { d.cells[id].bundles = 2; });
+    (spec.apples || []).forEach(function (id) { d.cells[id].cargo = 'apple'; });
+    (spec.honey || []).forEach(function (id) { d.cells[id].cargo = 'honey'; });
+    return d;
+  }
+  /** Strict shape check: exactly the 12 known cells, bundles 1|2, cargo null|apple|honey. */
+  function checkStructure(design) {
+    var problems = [];
+    if (!design || typeof design !== 'object' || !design.cells || typeof design.cells !== 'object' || Array.isArray(design.cells)) {
+      return { pass: false, problems: ['The raft snapshot has no cell map.'] };
+    }
+    var keys = Object.keys(design.cells);
+    keys.forEach(function (k) { if (CELL_IDS.indexOf(k) === -1) problems.push('Unknown cell "' + k + '".'); });
+    CELL_IDS.forEach(function (id) {
+      var c = own(design.cells, id) ? design.cells[id] : undefined;
+      if (!c || typeof c !== 'object') { problems.push('Missing cell ' + id + '.'); return; }
+      if (!(c.bundles === 1 || c.bundles === 2)) problems.push('Cell ' + id + ' must have exactly 1 or 2 bundles.');
+      if (!(c.cargo === null || c.cargo === 'apple' || c.cargo === 'honey')) problems.push('Cell ' + id + ' holds unknown cargo.');
+    });
+    return { pass: problems.length === 0, problems: problems };
+  }
+
+  /**
+   * evaluate(design, caseId) — every criterion is checked independently and all
+   * failures are reported (never stops at the first). Exact integers only.
+   */
+  function evaluate(design, caseId) {
+    var env = envFor(caseId);
+    var structure = checkStructure(design);
+    if (!env) structure = { pass: false, problems: structure.problems.concat(['Unknown river stretch (only "A", "B" or "C" are valid).']) };
+    if (!structure.pass) {
+      var ne = { pass: false, notEvaluated: true };
+      return deepFreeze({
+        caseId: env ? env.id : null, caseName: env ? env.name : null, water: env ? { L: env.water.L, M: env.water.M, R: env.water.R } : null,
+        pass: false,
+        checks: { structure: structure, manifest: ne, capacity: ne, balance: ne, budget: ne, depth: ne },
+        cells: null, totals: null
+      });
+    }
+    var cells = {};
+    var t = { bundles: 0, load: 0, left: 0, middle: 0, right: 0 };
+    var count = { apple: 0, honey: 0 };
+    var capFail = [], depthFail = [];
+    CELL_IDS.forEach(function (id) {
+      var c = design.cells[id];
+      var col = id.charAt(0);
+      var b = BUNDLES[c.bundles];
+      var load = c.cargo ? CARGO[c.cargo].load : 0;
+      var water = env.water[col];
+      if (c.cargo) count[c.cargo] += 1;
+      t.bundles += c.bundles;
+      t.load += load;
+      if (col === 'L') t.left += load; else if (col === 'R') t.right += load; else t.middle += load;
+      var fits = load <= b.capacity;
+      var floats = b.depth <= water;
+      if (!fits) capFail.push({ cell: id, cargo: c.cargo, load: load, capacity: b.capacity });
+      if (!floats) depthFail.push({ cell: id, depth: b.depth, water: water });
+      cells[id] = { bundles: c.bundles, cargo: c.cargo, load: load, capacity: b.capacity, depth: b.depth, water: water, fits: fits, floats: floats };
+    });
+    var diff = Math.abs(t.left - t.right);
+    var checks = {
+      structure: structure,
+      manifest: { pass: count.apple === CARGO.apple.count && count.honey === CARGO.honey.count,
+        apples: count.apple, applesRequired: CARGO.apple.count, honey: count.honey, honeyRequired: CARGO.honey.count },
+      capacity: { pass: capFail.length === 0, failingCells: capFail },
+      balance: { pass: diff <= BALANCE_LIMIT, left: t.left, right: t.right, middle: t.middle, difference: diff, limit: BALANCE_LIMIT },
+      budget: { pass: t.bundles <= BUNDLE_BUDGET, used: t.bundles, limit: BUNDLE_BUDGET },
+      depth: { pass: depthFail.length === 0, failingCells: depthFail }
+    };
+    var pass = checks.structure.pass && checks.manifest.pass && checks.capacity.pass && checks.balance.pass && checks.budget.pass && checks.depth.pass;
+    return deepFreeze({ caseId: caseId, caseName: env.name, water: { L: env.water.L, M: env.water.M, R: env.water.R },
+      pass: pass, checks: checks, cells: cells, totals: t });
+  }
+  return deepFreeze({
+    COLS: COLS, ROWS: ROWS, COL_NAMES: COL_NAMES, CELL_IDS: CELL_IDS, BUNDLES: BUNDLES, CARGO: CARGO,
+    BUNDLE_BUDGET: BUNDLE_BUDGET, BALANCE_LIMIT: BALANCE_LIMIT, CASES: CASES, CASE_IDS: CASE_IDS,
+    freshDesign: freshDesign, designFrom: designFrom, checkStructure: checkStructure, evaluate: evaluate, deepFreeze: deepFreeze, isCaseId: function (k) { return !!envFor(k); }
+  });
+})();
+/*RULES-END*/
+</script>
+
+<script>
+/* ===========================================================================
+   Presentation and story flow. All pass/fail facts come from ReedRules.evaluate.
+   =========================================================================== */
+(function () {
+  'use strict';
+  var R = ReedRules;
+  var $ = function (id) { return document.getElementById(id); };
+  var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (ch) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]; }); };
+
+  // Clearly labelled reference prototypes (never the learner's work), spec §4.3
+  var REFERENCES = R.deepFreeze({
+    A1: { key: 'A1', label: 'Reference prototype A1 (Odalys\'s sample Pool raft, not your work)',
+      design: R.designFrom({ doubles: ['L1', 'L3', 'R1', 'R3'], apples: ['L1', 'L3', 'R1', 'R3'], honey: ['M2', 'M3'] }) },
+    B1: { key: 'B1', label: 'Reference prototype B1 (Odalys\'s sample Mill raft, not your work)',
+      design: R.designFrom({ doubles: ['R2', 'M1', 'M2', 'M3'], apples: ['R2', 'M1', 'M2', 'M3'], honey: ['L2', 'L3'] }) }
+  });
+
+  var STORY = {
+    A: { title: 'Case A · Upper Pool', version: 'Raft v1',
+      html: '<p><strong>Odalys:</strong> “First stretch: the Upper Pool. It\'s 3 hands deep everywhere, so depth shouldn\'t trouble you here. Build me a raft that carries the whole harvest and rides level.”</p><p class="small muted">Start from twelve single bundles. Change any cell, place the crates, predict, then test. You can test as many times as you like.</p>' },
+    B: { title: 'Case B · Mill Shallows', version: 'Raft v2',
+      html: '<div class="note"><strong>The buyer\'s note:</strong> “Please carry the harvest on past the Upper Pool to the mill.” Near the old mill wheel, the water along the <strong>Left</strong> side is only <strong>1 hand</strong> deep.</div><p><strong>Odalys:</strong> “Your Pool raft passed where we tested it, and that result still stands. Now let\'s see what this new water does to it.”</p>' },
+    C: { title: 'Case C · Return Run', version: 'Raft v3',
+      html: '<div class="note"><strong>The return run:</strong> on the way home we take a different stretch of river. Here the <strong>Right</strong> side is the shallow one, just <strong>1 hand</strong> deep. The Left side is 3 hands deep again. Same harvest, same 18 bundles.</div><p><strong>Odalys:</strong> “Let\'s test your mill raft on this water before changing anything.”</p>' }
+  };
+  var REFLECT = {
+    A: { q: 'Where did you put your doubled bundles, and why?', opts: [
+      ['under-apples', 'Under the apple crates, because an apple (8 pebbles) is too heavy for a single bundle (5)'],
+      ['balance', 'Where they helped me keep Left and Right within 4 pebbles'],
+      ['other', 'Something else. I\'ll explain below']] },
+    B: { q: 'What did you change for the Mill Shallows, or why did nothing need to change?', opts: [
+      ['moved-off-left', 'I moved doubled bundles off the shallow Left side and rearranged crates'],
+      ['kept', 'Nothing. My raft already had only single bundles on the Left'],
+      ['other', 'Something else. I\'ll explain below']] },
+    C: { q: 'What did you change for the Return Run, or why did nothing need to change?', opts: [
+      ['moved-off-right', 'I moved doubled bundles off the shallow Right side and rearranged crates'],
+      ['kept', 'Nothing. My raft already had only single bundles on the Right'],
+      ['other', 'Something else. I\'ll explain below']] }
+  };
+  var PREV = { B: 'A', C: 'B' };
+  var REF_FOR = { B: 'A1', C: 'B1' };
+
+  function newCase() { return { prediction: null, priorCheck: null, record: null, reflection: null, done: false, referenceCheck: null }; }
+  function newState() {
+    return { phase: 'intro', design: R.freshDesign(), selected: 'L1', carrying: null, undo: [], history: [],
+      view: null, cases: { A: newCase(), B: newCase(), C: newCase() }, ledgerText: '' };
+  }
+  var S = newState();
+  var inCase = function () { return S.phase === 'A' || S.phase === 'B' || S.phase === 'C'; };
+  var cs = function () { return S.cases[S.phase]; };
+  var editable = function () { return inCase() && !cs().record && !(S.phase !== 'A' && !cs().priorCheck); };
+  var same = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
+  /** F009: a history record describes the CURRENT working raft only if it was run on this stretch with exactly this design. */
+  function viewMatchesWorking(rec) { return !!rec && rec.caseId === S.phase && same(rec.design, S.design); }
+  function viewedRecord() { return S.view === null ? null : S.history[S.view - 1] || null; }
+
+  /* ---------- Announcements (one polite message at a time) ---------- */
+  var annTimer = null;
+  function announce(msg) {
+    var a = $('announcer'); a.textContent = '';
+    clearTimeout(annTimer);
+    annTimer = setTimeout(function () { a.textContent = msg; }, 60);
+  }
+
+  /* ---------- Design helpers ---------- */
+  function bundlesUsed(d) { return R.CELL_IDS.reduce(function (s, id) { return s + d.cells[id].bundles; }, 0); }
+  function dockCounts(d) {
+    var on = { apple: 0, honey: 0 };
+    R.CELL_IDS.forEach(function (id) { var c = d.cells[id].cargo; if (c) on[c] += 1; });
+    return { apple: R.CARGO.apple.count - on.apple, honey: R.CARGO.honey.count - on.honey, onApple: on.apple, onHoney: on.honey };
+  }
+  function colTotals(d) {
+    var t = { L: 0, M: 0, R: 0 };
+    R.CELL_IDS.forEach(function (id) { var c = d.cells[id].cargo; if (c) t[id.charAt(0)] += R.CARGO[c].load; });
+    return t;
+  }
+  function cellName(id) { return 'Row ' + id.charAt(1) + ' ' + R.COL_NAMES[id.charAt(0)]; }
+  function cargoWord(c) { return c ? R.CARGO[c].name : 'no crate'; }
+  function currentWater() { return inCase() ? R.CASES[S.phase].water : (S.phase === 'complete' ? R.CASES.C.water : R.CASES.A.water); }
+
+  /** Apply an edit to a copy. A rejected edit (a returned string) leaves the design unchanged. */
+  function edit(mutator, allowWhileCarrying) {
+    if (!editable()) { announceLocked(); return false; }
+    // F010: while a crate is picked up, other edits wait (clear feedback) until it is put down or the move is cancelled.
+    if (S.carrying && !allowWhileCarrying) { refuseWhileCarrying(); return false; }
+    var next = clone(S.design);
+    var problem = mutator(next);
+    if (typeof problem === 'string') { warn(problem); return false; }
+    if (problem === false) return false;
+    if (bundlesUsed(next) > R.BUNDLE_BUDGET) { warn('Not changed: that would use ' + bundlesUsed(next) + ' of ' + R.BUNDLE_BUDGET + ' bundles.'); return false; }
+    S.undo.push(clone(S.design));
+    if (S.undo.length > 200) S.undo.shift();
+    S.design = next;
+    return true;
+  }
+  function refuseWhileCarrying() {
+    var c = S.design.cells[S.carrying].cargo;
+    warn('Not changed: you are carrying the ' + (c ? R.CARGO[c].name : 'crate') + ' from ' + cellName(S.carrying) + '. Put it down with “Put crate here”, or press Cancel move (Esc), first.');
+  }
+  /** Keep the pending move consistent: a carried source must still hold a crate. */
+  function validateCarry() { if (S.carrying && (!S.design.cells[S.carrying] || !S.design.cells[S.carrying].cargo)) S.carrying = null; }
+  /** Leave any pending move before a non-edit step (test, record, stretch change, reset). Returns true if one was cancelled. */
+  function endCarry() { if (S.carrying) { S.carrying = null; return true; } return false; }
+  function announceLocked() {
+    if (!inCase()) return;
+    if (cs().record) announce(cs().record.label + ' is recorded. Finish this stretch to keep building on the next one.');
+    else announce('First test your earlier raft on this new water using the button in “Check your earlier raft”.');
+  }
+  /* F006: variable feedback lives below the toolbar so controls never move; rejections are conspicuous and announced. */
+  var feedback = { text: '', kind: '' };
+  function warn(t) { feedback = { text: t, kind: 'warn' }; renderFeedback(); announce(t); }
+  function renderFeedback() { var f = $('feedback'); f.textContent = feedback.text; f.className = 'feedback' + (feedback.kind ? ' ' + feedback.kind : ''); }
+
+  function setBundles(n) {
+    var id = S.selected;
+    var ok = edit(function (d) {
+      if (d.cells[id].bundles === n) return false;
+      if (n === 2 && bundlesUsed(d) + 1 > R.BUNDLE_BUDGET) return 'Not changed: a double at ' + cellName(id) + ' would use ' + (bundlesUsed(d) + 1) + ' of ' + R.BUNDLE_BUDGET + ' bundles.';
+      d.cells[id].bundles = n;
+    });
+    if (ok) done(cellName(id) + ' now has a ' + (n === 2 ? 'double' : 'single') + ' bundle. Bundles used: ' + bundlesUsed(S.design) + ' of 18.');
+    else if (S.design.cells[id].bundles === n && editable() && !S.carrying) announce(cellName(id) + ' already has a ' + (n === 2 ? 'double' : 'single') + ' bundle.');
+  }
+  function placeCargo(type) {
+    var id = S.selected;
+    var had = S.design.cells[id].cargo;
+    var ok = edit(function (d) {
+      if (d.cells[id].cargo === type) return false;
+      if (dockCounts(d)[type] <= 0) return 'No ' + R.CARGO[type].name + ' placed: all ' + R.CARGO[type].count + ' are on the raft. Move or remove one first.';
+      d.cells[id].cargo = type;
+    });
+    if (ok) done('Placed a ' + R.CARGO[type].name + ' (' + R.CARGO[type].load + ' pebbles) on ' + cellName(id) + (had ? '. The ' + R.CARGO[had].name + ' went back to the dock.' : '.'));
+    else if (had === type && editable() && !S.carrying) announce(cellName(id) + ' already holds a ' + R.CARGO[type].name + '.');
+  }
+  function removeCargo() {
+    var id = S.selected; var had = S.design.cells[id].cargo;
+    if (S.carrying) { if (editable()) refuseWhileCarrying(); else announceLocked(); return; }
+    if (!had) { if (editable()) warn('Not changed: ' + cellName(id) + ' has no crate to remove.'); return; }
+    if (edit(function (d) { d.cells[id].cargo = null; })) done('Returned the ' + R.CARGO[had].name + ' from ' + cellName(id) + ' to the dock.');
+  }
+  function moveKey() {
+    if (!editable()) { announceLocked(); return; }
+    var id = S.selected;
+    if (!S.carrying) {
+      if (!S.design.cells[id].cargo) { warn('Not changed: select a cell with a crate first, then choose Move crate.'); return; }
+      S.carrying = id;
+      feedback = { text: 'Carrying the ' + R.CARGO[S.design.cells[id].cargo].name + ' from ' + id + '. Choose a cell, then press “Put crate here”. A crate already there swaps places. Cancel move (Esc) puts it back.', kind: 'info' };
+      renderAll();
+      announce('Picked up the ' + R.CARGO[S.design.cells[id].cargo].name + ' from ' + cellName(id) + '. Choose another cell, then press Move crate (or M or Enter) to put it down. Press Escape to cancel.');
+      return;
+    }
+    var from = S.carrying; S.carrying = null;
+    if (from === id) { feedback = { text: '', kind: '' }; renderAll(); announce('Move cancelled. The crate stays on ' + cellName(id) + '.'); return; }
+    var a = S.design.cells[from].cargo, b = S.design.cells[id].cargo;
+    if (!a) { feedback = { text: '', kind: '' }; renderAll(); announce('Move cancelled: there is no crate on ' + cellName(from) + ' any more.'); return; }  // guard (should be unreachable)
+    if (edit(function (d) { d.cells[id].cargo = a; d.cells[from].cargo = b; }, true)) {
+      done(b ? 'Swapped crates: ' + cellName(id) + ' now has the ' + R.CARGO[a].name + ', and ' + cellName(from) + ' has the ' + R.CARGO[b].name + '.'
+             : 'Moved the ' + R.CARGO[a].name + ' from ' + cellName(from) + ' to ' + cellName(id) + '.');
+    } else renderAll();
+  }
+  function cancelMove() {
+    if (!S.carrying) { if (editable()) announce('No crate is being carried.'); return; }
+    var from = S.carrying; S.carrying = null; feedback = { text: '', kind: '' };
+    renderAll(); announce('Move cancelled. The crate stays on ' + cellName(from) + '.');
+  }
+  function undo() {
+    if (!editable()) { announceLocked(); return; }
+    if (S.carrying) { refuseWhileCarrying(); return; }
+    if (!S.undo.length) { warn('Nothing to undo.'); return; }
+    S.design = S.undo.pop();
+    done('Undone. Bundles used: ' + bundlesUsed(S.design) + ' of 18.');
+  }
+  function done(msg) { feedback = { text: '', kind: '' }; renderAll(); announce(msg); }
+
+  /* ---------- Tests ---------- */
+  function addHistory(kind, caseId, subject, design, prediction) {
+    var rec = R.deepFreeze({ n: S.history.length + 1, kind: kind, caseId: caseId, caseName: R.CASES[caseId].name, subject: subject,
+      design: clone(design), prediction: prediction ? clone(prediction) : null, result: R.evaluate(clone(design), caseId) });
+    S.history.push(rec);
+    return rec;
+  }
+  function readPrediction() {
+    var r = document.querySelector('input[name="pred"]:checked');
+    if (!r) return null;
+    return { choice: r.value, reason: $('predReason').value.trim() };
+  }
+  function syncPrediction() { if (inCase()) cs().prediction = readPrediction(); }
+  function requirePrediction() {
+    syncPrediction();
+    if (!cs().prediction) {
+      announce('Make a prediction first. “I\'m not sure yet” counts.');
+      $('predNote').textContent = 'Choose a prediction before your first test on this stretch. “I\'m not sure yet” is fine.';
+      var first = document.querySelector('input[name="pred"]'); if (first) first.focus();
+      return false;
+    }
+    return true;
+  }
+  function runTest() {
+    if (!inCase()) return;
+    if (cs().record) { announceLocked(); return; }
+    if (S.phase !== 'A' && !cs().priorCheck) { announceLocked(); var pb = $('priorBtn'); if (pb) pb.focus(); return; }
+    if (!requirePrediction()) return;
+    var cancelled = endCarry(); feedback = { text: '', kind: '' };
+    var rec = addHistory('test', S.phase, 'Your working raft', S.design, cs().prediction);
+    showRecord(rec.n);
+    announce((cancelled ? 'Move cancelled. ' : '') + summaryLine(rec));
+  }
+  function priorCheck() {
+    if (!inCase() || S.phase === 'A' || cs().priorCheck) return;
+    if (!requirePrediction()) return;
+    endCarry();
+    var prev = S.cases[PREV[S.phase]].record;
+    var rec = addHistory('retest', S.phase, prev.label + ' (recorded earlier, unchanged)', prev.design, cs().prediction);
+    cs().priorCheck = rec.n;
+    showRecord(rec.n);
+    announce(summaryLine(rec));
+  }
+  function referenceCheck() {
+    if (!inCase() || S.phase === 'A' || cs().referenceCheck) return;
+    endCarry();
+    var ref = REFERENCES[REF_FOR[S.phase]];
+    var rec = addHistory('reference', S.phase, ref.label, ref.design, null);
+    cs().referenceCheck = rec.n;
+    showRecord(rec.n);
+    announce(summaryLine(rec));
+  }
+  function showRecord(n) {
+    S.view = n;
+    renderAll();
+    var t = $('resultTitle'); if (t) t.focus();
+  }
+  function summaryLine(rec) {
+    var r = rec.result;
+    var fails = failList(r);
+    return 'Test ' + rec.n + ', ' + rec.caseName + ', ' + rec.subject + ': ' + (r.pass ? 'passes every check.' : 'does not pass. ' + fails.join(' '));
+  }
+  function failList(r) {
+    var out = [], c = r.checks;
+    if (!c.structure.pass) { out.push('Raft snapshot is not valid.'); return out; }
+    if (!c.manifest.pass) out.push('Cargo: ' + c.manifest.apples + ' of 4 apple crates and ' + c.manifest.honey + ' of 2 honey crates aboard.');
+    if (!c.capacity.pass) out.push('Overloaded: ' + c.capacity.failingCells.map(function (f) { return f.cell + ' (' + f.load + ' on ' + f.capacity + ')'; }).join(', ') + '.');
+    if (!c.balance.pass) out.push('Tipping: Left ' + c.balance.left + ' and Right ' + c.balance.right + ' differ by ' + c.balance.difference + ', more than 4.');
+    if (!c.budget.pass) out.push('Bundles: ' + c.budget.used + ' of 18.');
+    if (!c.depth.pass) out.push('Grounded: ' + c.depth.failingCells.map(function (f) { return f.cell; }).join(', ') + '.');
+    return out;
+  }
+
+  /* ---------- Recording, retaining, reflection, progression ---------- */
+  function recordFromView() {
+    var rec = viewedRecord();
+    // F009: only a passing test of exactly the raft now in the workshop, on this stretch, can be recorded.
+    if (!rec || rec.kind !== 'test' || !viewMatchesWorking(rec) || !rec.result.pass || cs().record) { announce('Run a test of the raft now in the workshop before recording it.'); return; }
+    endCarry();
+    cs().record = R.deepFreeze({ label: STORY[S.phase].version, fromTest: rec.n, retained: false, retainedFrom: null, design: clone(rec.design) });
+    S.carrying = null;
+    renderAll();
+    announce(cs().record.label + ' recorded from test ' + rec.n + '. Now add a short reflection.');
+    var f = document.querySelector('input[name="refl"]'); if (f) f.focus();
+  }
+  function retainPrior() {
+    var c = cs(); if (!c.priorCheck || c.record) return;
+    var rec = S.history[c.priorCheck - 1];
+    if (!rec.result.pass) return;
+    var prev = S.cases[PREV[S.phase]].record;
+    // The working raft becomes the retained design again (explicit learner action, undoable history kept).
+    endCarry();
+    var swapped = !same(S.design, prev.design);
+    if (swapped) { S.undo.push(clone(S.design)); S.design = clone(prev.design); }
+    c.record = R.deepFreeze({ label: STORY[S.phase].version, fromTest: rec.n, retained: true, retainedFrom: prev.label, design: clone(prev.design) });
+    S.view = rec.n;
+    renderAll();
+    announce('Kept ' + prev.label + ' unchanged as ' + c.record.label + '. Its test on this water (test ' + rec.n + ') passed.' + (swapped ? ' The workshop now shows ' + prev.label + ' again.' : '') + ' Now add a short reflection.');
+    var f = document.querySelector('input[name="refl"]'); if (f) f.focus();
+  }
+  function saveReflection() {
+    var c = cs(); if (!c.record || c.done) return;
+    var r = document.querySelector('input[name="refl"]:checked');
+    var text = ($('reflText') ? $('reflText').value.trim() : '');
+    var msg = $('reflMsg');
+    if (!r) { msg.textContent = 'Choose the answer closest to your thinking.'; announce(msg.textContent); return; }
+    if (r.value === 'other' && text.length < 3) { msg.textContent = 'You chose “Something else”. Please explain in a few words.'; announce(msg.textContent); $('reflText').focus(); return; }
+    var label = REFLECT[S.phase].opts.filter(function (o) { return o[0] === r.value; })[0][1];
+    c.reflection = { choice: r.value, choiceText: label, text: text };
+    c.done = true;
+    renderAll();
+    announce('Reflection saved. ' + (S.phase === 'C' ? 'Your Float Ledger is ready to earn.' : 'You can continue to the next stretch.'));
+    var nb = $('nextBtn'); if (nb) nb.focus();
+  }
+  function nextPhase() {
+    if (!inCase() || !cs().done) return;
+    var order = { A: 'B', B: 'C', C: 'complete' };
+    endCarry();
+    // F009 invariant: at every transition the working raft is exactly the recorded raft (recording locks edits, so this holds).
+    if (!same(S.design, cs().record.design)) { S.undo.push(clone(S.design)); S.design = clone(cs().record.design); announce('The workshop now shows your recorded ' + cs().record.label + '.'); }
+    S.phase = order[S.phase];
+    S.view = null; S.carrying = null; feedback = { text: '', kind: '' };
+    if (S.phase === 'complete') { finish(); return; }
+    resetPredictionInputs();
+    renderAll();
+    $('caseTitle').focus();
+    announce(STORY[S.phase].title + '. ' + waterSentence(S.phase));
+  }
+  function waterSentence(id) {
+    var w = R.CASES[id].water;
+    return 'Water depth: Left ' + w.L + ', Middle ' + w.M + ', Right ' + w.R + ' hands.';
+  }
+  function resetPredictionInputs() {
+    document.querySelectorAll('input[name="pred"]').forEach(function (i) { i.checked = false; });
+    $('predReason').value = ''; $('predNote').textContent = '';
+  }
+  function allComplete() {
+    return R.CASE_IDS.every(function (k) {
+      var c = S.cases[k];
+      if (!c.done || !c.record || !c.reflection) return false;
+      var rec = S.history[c.record.fromTest - 1];
+      return rec && rec.caseId === k && rec.result.pass && JSON.stringify(rec.design) === JSON.stringify(c.record.design);
+    });
+  }
+  function finish() {
+    if (!allComplete()) { S.phase = 'C'; renderAll(); return; }
+    S.ledgerText = buildLedger();
+    S.design = clone(S.cases.C.record.design); S.selected = 'L1';
+    renderAll();
+    $('ledgerTitle').focus();
+    announce('Float Ledger earned. You can read, download or print it.');
+  }
+
+  /* ---------- Text renderings shared by UI and ledger ---------- */
+  function cellText(id, cell, water, failing) {
+    var b = R.BUNDLES[cell.bundles];
+    var load = cell.cargo ? R.CARGO[cell.cargo].load : 0;
+    var s = cellName(id) + ': ' + b.name + ' bundle, ' + (cell.cargo ? R.CARGO[cell.cargo].name.replace(' crate', '') + ' ' + load + '/' + b.capacity : 'empty 0/' + b.capacity) + ', depth ' + b.depth + '; water ' + water + '; ';
+    var probs = [];
+    if (load > b.capacity) probs.push('overloaded');
+    if (b.depth > water) probs.push('too deep for this water');
+    s += probs.length ? probs.join(' and ') : 'fits';
+    if (failing && failing.length) s += '. Latest test flagged: ' + failing.join(', ');
+    return s + '.';
+  }
+  function designLines(design, caseId) {
+    var r = R.evaluate(design, caseId);
+    var lines = [];
+    R.CELL_IDS.forEach(function (id) {
+      var c = r.cells[id];
+      lines.push('  ' + id + '  ' + (c.bundles === 2 ? 'double' : 'single') + ' bundle | ' + (c.cargo ? R.CARGO[c.cargo].name + ' ' + c.load : 'empty') +
+        ' | load ' + c.load + ' of ' + c.capacity + ' | depth ' + c.depth + ' (water ' + c.water + ') | ' + (c.fits && c.floats ? 'ok' : (!c.fits ? 'OVERLOADED ' : '') + (!c.floats ? 'GROUNDED' : '')));
+    });
+    lines.push('  Totals: bundles ' + r.totals.bundles + ' of 18 | load Left ' + r.totals.left + ' / Middle ' + r.totals.middle + ' / Right ' + r.totals.right + ' (all ' + r.totals.load + ')');
+    return lines;
+  }
+  function gridSketch(design) {
+    var pad = function (s, n) { s = String(s); while (s.length < n) s += ' '; return s; };
+    var lines = ['        Left            Middle          Right'];
+    R.ROWS.forEach(function (row) {
+      var parts = R.COLS.map(function (col) {
+        var c = design.cells[col + row];
+        return pad((c.bundles === 2 ? '[2]' : '[1]') + ' ' + (c.cargo ? (c.cargo === 'apple' ? 'apple 8' : 'honey 4') : '-'), 16);
+      });
+      lines.push('  Row ' + row + ' ' + parts.join(''));
+    });
+    return lines;
+  }
+  function checkLines(r) {
+    var c = r.checks, L = [];
+    var m = function (ok) { return ok ? 'PASS' : 'FAIL'; };
+    if (!c.structure.pass) { L.push('  Raft snapshot: FAIL (' + c.structure.problems.join(' ') + ')'); return L; }
+    L.push('  Cargo manifest: ' + m(c.manifest.pass) + ' (apples ' + c.manifest.apples + '/4, honey ' + c.manifest.honey + '/2)');
+    L.push('  Cell loads:     ' + m(c.capacity.pass) + (c.capacity.pass ? ' (every crate fits its bundles)' : ' (' + c.capacity.failingCells.map(function (f) { return f.cell + ' ' + f.load + ' > ' + f.capacity; }).join('; ') + ')'));
+    L.push('  Balance:        ' + m(c.balance.pass) + ' (Left ' + c.balance.left + ', Right ' + c.balance.right + ', difference ' + c.balance.difference + ', limit 4; Middle ' + c.balance.middle + ' not counted)');
+    L.push('  Bundle budget:  ' + m(c.budget.pass) + ' (' + c.budget.used + ' of 18)');
+    L.push('  Depth:          ' + m(c.depth.pass) + (c.depth.pass ? ' (no cell deeper than its water)' : ' (' + c.depth.failingCells.map(function (f) { return f.cell + ' sits ' + f.depth + ' in water ' + f.water; }).join('; ') + ')'));
+    return L;
+  }
+  var PRED_WORD = { pass: 'it will pass', fail: 'something will fail', unsure: 'not sure yet' };
+
+  function buildLedger() {
+    var L = [];
+    var rule = '=================================================================';
+    L.push('FLOAT LEDGER: THE HONEST RIVER, RAFT LEDGER OF REEDMARROW');
+    L.push('DoorQuests · Gradortals · Fortals · Engineering Design #001 (DQ-GRD-FOR-ED-001, R1)');
+    L.push('Status: ' + (allComplete() ? 'COMPLETE. All three stretches passed, each with a reflection.' : 'NOT COMPLETE'));
+    L.push('Model note: pebbles and hands are made-up units. Single bundle carries 5 and sits 1 hand deep; double carries 10 and sits 2 hands deep. Not real boating or buoyancy guidance.');
+    L.push('Key: [LEARNER] = the learner\'s own choices and words. [RIVER] = measured by the river\'s rules. [REFERENCE] = Odalys\'s sample raft, never the learner\'s work.');
+    L.push('Grid key: [1] single bundle, [2] double bundle, "-" empty cell.');
+    R.CASE_IDS.forEach(function (k) {
+      var c = S.cases[k], env = R.CASES[k];
+      L.push(''); L.push(rule);
+      L.push('CASE ' + k + ': ' + env.name.toUpperCase() + '   water depth: Left ' + env.water.L + ', Middle ' + env.water.M + ', Right ' + env.water.R + ' hands');
+      L.push('Requirements: 4 apple crates (8) + 2 honey crates (4), one crate per cell; each load <= its bundles\' float; |Left - Right| <= 4; bundles <= 18; every cell\'s depth <= its water.');
+      L.push(rule);
+      var tests = S.history.filter(function (h) { return h.caseId === k; });
+      tests.forEach(function (h) {
+        var who = h.kind === 'reference' ? '[REFERENCE] ' : '[RIVER] ';
+        L.push('');
+        L.push(who + 'Test #' + h.n + ' · ' + h.subject + ' · ' + (h.result.pass ? 'PASSED' : 'DID NOT PASS'));
+        if (h.prediction) L.push('[LEARNER] Prediction in effect for this test: ' + PRED_WORD[h.prediction.choice] + (h.prediction.reason ? '. Reason: "' + h.prediction.reason + '"' : ''));
+        checkLines(h.result).forEach(function (x) { L.push(x); });
+        if (h.kind !== 'test' || (c.record && c.record.fromTest === h.n)) gridSketch(h.design).forEach(function (x) { L.push(x); });
+      });
+      if (c.record) {
+        L.push('');
+        L.push('[RIVER] ' + c.record.label + ' recorded from test #' + c.record.fromTest + (c.record.retained ? ' (kept ' + c.record.retainedFrom + ' unchanged, because it already passed here)' : ' (the learner\'s own passing raft)'));
+        designLines(c.record.design, k).forEach(function (x) { L.push(x); });
+      }
+      if (c.reflection) {
+        L.push('[LEARNER] Reflection: ' + REFLECT[k].q);
+        L.push('[LEARNER]   Chose: ' + c.reflection.choiceText);
+        if (c.reflection.text) L.push('[LEARNER]   In my words: "' + c.reflection.text + '"');
+      }
+    });
+    L.push(''); L.push(rule);
+    L.push('HOW MY RAFTS DID ON EVERY STRETCH  [RIVER]');
+    L.push(rule);
+    R.CASE_IDS.forEach(function (k) {
+      var c = S.cases[k]; if (!c.record) return;
+      L.push('  ' + c.record.label + ': ' + R.CASE_IDS.map(function (e) { return R.CASES[e].name + ' ' + (R.evaluate(c.record.design, e).pass ? 'PASS' : 'FAIL'); }).join(' | ') + '  (bundles ' + bundlesUsed(c.record.design) + ')');
+    });
+    L.push('  Fewer bundles is not a requirement. Any raft that meets every check is a valid design.');
+    L.push(''); L.push('CHRONOLOGICAL TEST HISTORY');
+    S.history.forEach(function (h) {
+      L.push('  #' + h.n + '  Case ' + h.caseId + ' ' + h.caseName + ' · ' + h.subject + ' · ' + (h.result.pass ? 'PASSED' : 'DID NOT PASS'));
+    });
+    L.push(''); L.push('Created by The Axiom Continuum. Ledger generated in the browser from this play session; no data was sent anywhere.');
+    return L.join('\n');
+  }
+
+  /* ---------- Rendering ---------- */
+  function latestFailFlags() {
+    var flags = {};
+    if (S.view === null || S.phase === 'complete') return flags;
+    var rec = S.history[S.view - 1];
+    // Mark cells only when the viewed record tested exactly the raft now on screen, on this water.
+    if (!rec || rec.caseId !== S.phase || JSON.stringify(rec.design) !== JSON.stringify(S.design)) return flags;
+    rec.result.checks.capacity.failingCells.forEach(function (f) { (flags[f.cell] = flags[f.cell] || []).push('overloaded ' + f.load + ' > ' + f.capacity); });
+    rec.result.checks.depth.failingCells.forEach(function (f) { (flags[f.cell] = flags[f.cell] || []).push('grounded ' + f.depth + ' > water ' + f.water); });
+    return flags;
+  }
+  function renderGrid() {
+    var grid = $('raft');
+    var hadFocus = grid.contains(document.activeElement);
+    var water = currentWater();
+    var flags = latestFailFlags();
+    var html = '<div role="row" aria-rowindex="1" class="rowgrp"><div role="columnheader" aria-colindex="1"><span class="sr">Row</span></div>';
+    R.COLS.forEach(function (col, i) {
+      var sh = water[col] < 2;
+      html += '<div role="columnheader" aria-colindex="' + (i + 2) + '" class="colhead' + (sh ? ' shallow' : '') + '">' + R.COL_NAMES[col] + '<span class="w">water ' + water[col] + (water[col] === 1 ? ' hand' : ' hands') + (sh ? ' (shallow)' : '') + '</span></div>';
+    });
+    html += '</div>';
+    R.ROWS.forEach(function (row) {
+      html += '<div role="row" aria-rowindex="' + (row + 1) + '" class="rowgrp"><div role="rowheader" aria-colindex="1" class="rowhead">' + row + '</div>';
+      R.COLS.forEach(function (col, i) {
+        var id = col + row, c = S.design.cells[id], b = R.BUNDLES[c.bundles];
+        var load = c.cargo ? R.CARGO[c.cargo].load : 0;
+        var sel = id === S.selected;
+        var f = flags[id];
+        var label = cellText(id, c, water[col], f) + (S.carrying === id ? ' Picked up for moving.' : '');
+        html += '<div role="gridcell" aria-colindex="' + (i + 2) + '" id="cell-' + id + '" data-cell="' + id + '" tabindex="' + (sel ? '0' : '-1') + '" aria-selected="' + sel + '" aria-label="' + esc(label) + '" class="cell' + (c.bundles === 2 ? ' double' : '') + (f ? ' failing' : '') + (S.carrying === id ? ' carry-src' : '') + '">' +
+          '<div class="top" aria-hidden="true"><span class="bund"><b>' + id + '</b> <span class="bt">' + (c.bundles === 2 ? 'double' : 'single') + '</span></span></div>' +
+          (c.cargo ? '<div class="cargo" aria-hidden="true"><svg><use href="#i-' + c.cargo + '"/></svg><span class="long">' + (c.cargo === 'apple' ? 'Apple' : 'Honey') + ' ' + load + '</span><span class="short">' + (c.cargo === 'apple' ? 'A' : 'H') + ' ' + load + '</span></div>' : '<div class="cargo none" aria-hidden="true">empty</div>') +
+          '<div class="meta" aria-hidden="true"><span>load ' + load + '/' + b.capacity + '</span><span>depth ' + b.depth + '</span></div>' +
+          (f ? '<span class="flag" aria-hidden="true">!<span class="fl"> ' + (f.length > 1 ? 'two problems' : (f[0].indexOf('grounded') === 0 ? 'grounded' : 'overloaded')) + '</span></span>' : '') +
+          '</div>';
+      });
+      html += '</div>';
+    });
+    grid.innerHTML = html;
+    if (hadFocus) { var el = $('cell-' + S.selected); if (el) el.focus({ preventScroll: true }); }
+  }
+  function renderSelInfo() {
+    var id = S.selected, c = S.design.cells[id], w = currentWater()[id.charAt(0)];
+    var b = R.BUNDLES[c.bundles], load = c.cargo ? R.CARGO[c.cargo].load : 0;
+    var html = '<strong>Selected: ' + cellName(id) + ' (' + id + ')</strong><br>' +
+      b.name + ' bundle (carries ' + b.capacity + ', sits ' + b.depth + ' deep) · ' + (c.cargo ? R.CARGO[c.cargo].name + ' (' + load + ')' : 'no crate') +
+      ' · water here: ' + w + '<br>' +
+      (load > b.capacity ? '<strong>⚠ Overloaded:</strong> ' + load + ' is more than ' + b.capacity + '. ' : '') +
+      (b.depth > w ? '<strong>⚠ Too deep:</strong> sits ' + b.depth + ' but the water is ' + w + '. ' : '') +
+      (load <= b.capacity && b.depth <= w ? 'This cell fits on its own. ' : '');
+    if (S.phase === 'complete') html = '<strong>' + cellName(id) + ' (' + id + ')</strong> of your final recorded raft: ' + b.name + ' bundle · ' + (c.cargo ? R.CARGO[c.cargo].name + ' (' + load + ')' : 'no crate') + ' · Return Run water ' + w + '.';
+    $('selInfo').innerHTML = html;
+  }
+  function renderMeters() {
+    var used = bundlesUsed(S.design), t = colTotals(S.design), diff = Math.abs(t.L - t.R), dock = dockCounts(S.design);
+    $('mBudget').className = 'meter' + (used > 18 ? ' over' : '');
+    $('mBudget').innerHTML = 'Bundles used: <b>' + used + ' of 18</b> (' + (18 - used) + ' left)<div class="bar" aria-hidden="true"><span></span></div>';
+    $('mBudget').querySelector('.bar span').style.width = Math.min(100, used / 18 * 100) + '%';   // CSSOM property: allowed under the hash-only CSP
+    $('mBalance').innerHTML = 'Left <b>' + t.L + '</b> · Middle ' + t.M + ' · Right <b>' + t.R + '</b><br>Left–Right difference: <b>' + diff + '</b> (limit 4) ' + (diff <= 4 ? '✓ level' : '⚠ tips');
+    var crates = '';
+    for (var i = 0; i < 4; i++) crates += '<span class="crate' + (i < dock.onApple ? ' gone' : '') + '"><svg aria-hidden="true"><use href="#i-apple"/></svg>8</span>';
+    for (var j = 0; j < 2; j++) crates += '<span class="crate' + (j < dock.onHoney ? ' gone' : '') + '"><svg aria-hidden="true"><use href="#i-honey"/></svg>4</span>';
+    $('mDock').innerHTML = 'On the dock: <b>' + dock.apple + ' of 4 apple crates</b> and <b>' + dock.honey + ' of 2 honey crates</b> still to load (aboard: ' + dock.onApple + ' apple, ' + dock.onHoney + ' honey).<div class="dock" aria-hidden="true">' + crates + '</div>';
+  }
+  function renderCaseHead() {
+    if (!inCase()) return;
+    $('caseTitle').textContent = STORY[S.phase].title;
+    $('caseStory').innerHTML = STORY[S.phase].html;
+    var w = R.CASES[S.phase].water;
+    $('conditions').innerHTML = R.COLS.map(function (col) {
+      return '<div class="' + (w[col] < 2 ? 'shallow' : '') + '"><strong>' + R.COL_NAMES[col] + '</strong><br>' + w[col] + (w[col] === 1 ? ' hand' : ' hands') + (w[col] < 2 ? '<br><em>shallow: only singles fit</em>' : '') + '</div>';
+    }).join('');
+    var steps = [['A', 'Upper Pool'], ['B', 'Mill Shallows'], ['C', 'Return Run']];
+    $('steps').innerHTML = steps.map(function (s) {
+      var revealed = s[0] <= S.phase;
+      var c = S.cases[s[0]];
+      return '<li' + (s[0] === S.phase ? ' aria-current="step"' : '') + (c.done ? ' class="done"' : '') + '>' + (revealed ? s[1] : 'Stretch ' + s[0]) + (c.done ? '<span class="sr"> (finished)</span>' : '') + '</li>';
+    }).join('') + '<li>Float Ledger</li>';
+    $('lockNote').textContent = cs().record ? cs().record.label + ' is recorded. Editing is paused until the next stretch.' :
+      (S.phase !== 'A' && !cs().priorCheck ? 'Before you change anything, test your earlier raft on this water (see “Check your earlier raft”).' : 'You can change any cell. Edits never change past test results.');
+  }
+  function renderPrior() {
+    var sec = $('priorSection');
+    if (!inCase() || S.phase === 'A') { sec.classList.add('hidden'); sec.innerHTML = ''; return; }
+    sec.classList.remove('hidden');
+    var c = cs(), prev = S.cases[PREV[S.phase]].record;
+    var h = '<h2 id="priorTitle">Check your earlier raft</h2>';
+    if (!c.priorCheck) {
+      h += '<p>Your <strong>' + esc(prev.label) + '</strong> is saved exactly as you recorded it. Make a prediction below, then test it on this new water.</p>' +
+        '<button class="btn primary" type="button" id="priorBtn">Test ' + esc(prev.label) + ' here</button>';
+    } else {
+      var rec = S.history[c.priorCheck - 1];
+      if (rec.result.pass) {
+        h += c.record ? '<p class="small"><strong>History:</strong> ' + esc(prev.label) + ' passed on this water (test #' + rec.n + ').' + (c.record.retained ? ' You kept it unchanged as ' + esc(c.record.label) + '.' : ' You still chose to record a different design as ' + esc(c.record.label) + ' (test #' + c.record.fromTest + ').') + '</p>'
+          : '<p><strong>' + esc(prev.label) + ' already passes here</strong> (test #' + rec.n + '). Its doubled bundles stay out of the shallow column, so nothing grounds. You can keep it, or try a different design if you want to.</p>';
+        if (!c.record) h += '<div class="row"><button class="btn primary" type="button" id="retainBtn">Keep ' + esc(prev.label) + ' unchanged as my raft here</button></div>';
+        if (!c.referenceCheck) h += '<p class="small">Curious why other rafts might struggle on this water? <button class="linkbtn" type="button" id="refBtn">Test Odalys\'s labelled reference prototype ' + REF_FOR[S.phase] + ' here</button></p>';
+        else h += '<p class="small">You tested reference prototype ' + REF_FOR[S.phase] + ' (test #' + c.referenceCheck + '). It ' + (S.history[c.referenceCheck - 1].result.pass ? 'passes' : 'grounds') + ' here. That is Odalys\'s sample, not your work.</p>';
+      } else if (c.record) {
+        h += '<p class="small"><strong>History:</strong> ' + esc(prev.label) + ' grounded on this water (test #' + rec.n + '). Its earlier pass on its own stretch still stands. You redesigned it and recorded ' + esc(c.record.label) + ' from test #' + c.record.fromTest + '.</p>';
+      } else {
+        h += '<p><strong>' + esc(prev.label) + ' grounds on this water</strong> (test #' + rec.n + '). Its earlier pass still stands. This is a new stretch of river, not a change to the old result. Redesign the working raft, then run a test.</p>';
+      }
+    }
+    sec.innerHTML = h;
+    if ($('priorBtn')) $('priorBtn').onclick = priorCheck;
+    if ($('retainBtn')) $('retainBtn').onclick = retainPrior;
+    if ($('refBtn')) $('refBtn').onclick = referenceCheck;
+  }
+  function renderPredict() {
+    var show = inCase() && !cs().record;
+    $('predSection').classList.toggle('hidden', !show);
+    if (!show) return;
+    var prior = S.phase !== 'A' && !cs().priorCheck;
+    $('predLegend').textContent = prior ? 'Will your ' + S.cases[PREV[S.phase]].record.label + ' pass on this new water?' : 'Will your working raft pass here?';
+    $('testBtn').disabled = prior;
+    $('testBtn').title = prior ? 'First test your earlier raft above' : '';
+    if (!$('predNote').textContent || cs().prediction) {
+      $('predNote').textContent = cs().prediction ? 'Your prediction is saved with each test. You can change it any time before testing again.' :
+        'Choose a prediction before your first test on this stretch.';
+    }
+  }
+  function checkItems(r, interactive) {
+    var c = r.checks, items = [];
+    var it = function (ok, title, body) { items.push('<li><span class="mark ' + (ok ? 'ok' : 'no') + '">' + (ok ? '✓ OK' : '✗ NO') + '</span><div><strong>' + title + '</strong><br>' + body + '</div></li>'); };
+    var cellBtn = function (id) { return interactive ? '<button type="button" class="linkbtn" data-goto="' + id + '">Inspect ' + id + '</button>' : id; };
+    if (!c.structure.pass) { it(false, 'Raft snapshot', esc(c.structure.problems.join(' '))); return items.join(''); }
+    it(c.manifest.pass, 'Whole harvest aboard', 'Apple crates ' + c.manifest.apples + ' of 4, honey crates ' + c.manifest.honey + ' of 2.' + (c.manifest.pass ? '' : ' Every crate must ride on the raft.'));
+    it(c.capacity.pass, 'Each crate fits its bundles', c.capacity.pass ? 'No cell carries more than its bundles can float.' :
+      c.capacity.failingCells.map(function (f) { return cellBtn(f.cell) + ': a ' + R.CARGO[f.cargo].name + ' (' + f.load + ') on a ' + (f.capacity === 5 ? 'single' : 'double') + ' bundle that carries only ' + f.capacity + '.'; }).join('<br>'));
+    it(c.balance.pass, 'Rides level', 'Left ' + c.balance.left + ', Right ' + c.balance.right + ': difference ' + c.balance.difference + ' (limit 4). Middle ' + c.balance.middle + ' counts for neither side.');
+    it(c.budget.pass, 'Within 18 bundles', c.budget.used + ' of 18 bundles used.');
+    it(c.depth.pass, 'Nothing grounds', c.depth.pass ? 'Every cell sits no deeper than its water.' :
+      c.depth.failingCells.map(function (f) { return cellBtn(f.cell) + ' sits ' + f.depth + ' hands deep, but the water here is only ' + f.water + (f.water === 1 ? ' hand' : ' hands') + ' deep.'; }).join('<br>'));
+    return items.join('');
+  }
+  function renderResult() {
+    var body = $('resultBody');
+    if (S.view === null) { body.innerHTML = '<p class="muted">No test on this stretch yet. Build, predict, then run a test.</p>'; return; }
+    var rec = S.history[S.view - 1], r = rec.result;
+    var matches = viewMatchesWorking(rec);
+    var stale = rec.kind === 'test' && rec.caseId === S.phase && !matches && !cs().record;   // a working-raft test that no longer describes the raft on screen
+    var h = '';
+    if (rec.kind === 'reference') h += '<div class="refbanner"><strong>Reference prototype, not your raft.</strong> This is Odalys\'s labelled sample. It is never recorded as your work.</div>';
+    h += nextStepHtml(rec, matches, stale);
+    h += '<h3>Test #' + rec.n + ' · ' + esc(rec.caseName) + ' <span class="verdict ' + (stale ? 'stale' : (r.pass ? 'pass' : 'fail')) + '">' + (stale ? 'OUT OF DATE' : (r.pass ? 'PASSES' : 'DOES NOT PASS')) + '</span></h3>';
+    h += '<p class="small"><strong>Raft tested:</strong> ' + esc(rec.subject) + '. Water: Left ' + r.water.L + ', Middle ' + r.water.M + ', Right ' + r.water.R + '.</p>';
+    if (stale) h += '<div class="stalebox"><strong>Your raft has changed since this test.</strong> These results describe the raft as it was at test #' + rec.n + ', not the raft in the workshop now. Run Test again to check the raft you have now.' +
+      (editable() ? ' <button type="button" class="linkbtn" id="restoreBtn">Put the raft from test #' + rec.n + ' back in the workshop</button>' : '') + '</div>';
+    else if (rec.kind !== 'reference' && !matches && S.phase !== 'complete' && rec.caseId === S.phase) h += '<div class="histbox"><strong>Saved record.</strong> Test #' + rec.n + ' tested ' + esc(rec.subject) + '. That is not the raft shown in the workshop.</div>';
+    else if (rec.caseId !== S.phase && S.phase !== 'complete') h += '<div class="histbox"><strong>Saved record from an earlier stretch</strong> (' + esc(rec.caseName) + ').</div>';
+    if (rec.prediction) {
+      var actual = r.pass ? 'pass' : 'fail';
+      h += '<p class="small"><strong>You predicted:</strong> ' + PRED_WORD[rec.prediction.choice] + (rec.prediction.reason ? ' (“' + esc(rec.prediction.reason) + '”)' : '') + '. ' +
+        (rec.prediction.choice === 'unsure' ? 'Now you have evidence.' : (rec.prediction.choice === actual ? 'The river agreed with your prediction.' : 'The river measured something different. Check the evidence below.')) + '</p>';
+    }
+    h += '<ul class="checks">' + checkItems(r, matches && editable()) + '</ul>';
+    if (S.view !== S.history.length) h += '<p class="small muted">You are viewing an earlier saved test. <button type="button" class="linkbtn" id="latestBtn">Show the latest test</button></p>';
+    body.innerHTML = h;
+    body.querySelectorAll('[data-goto]').forEach(function (b) { b.onclick = function () { select(b.getAttribute('data-goto'), true); }; });
+    if ($('latestBtn')) $('latestBtn').onclick = function () { showRecord(S.history.length); };
+    if ($('restoreBtn')) $('restoreBtn').onclick = function () { restoreFromView(); };
+    if ($('nextGo')) $('nextGo').onclick = nextGo;
+  }
+  /** F009: explicit, undoable, clearly announced restore of a tested working raft. Never automatic. */
+  function restoreFromView() {
+    var rec = viewedRecord();
+    if (!rec || rec.kind !== 'test' || rec.caseId !== S.phase || viewMatchesWorking(rec)) return;
+    if (edit(function (d) { R.CELL_IDS.forEach(function (id) { d.cells[id] = clone(rec.design.cells[id]); }); })) {
+      done('The workshop now holds the raft from test #' + rec.n + ' again. Undo brings back the raft you had before.');
+      var t = $('resultTitle'); if (t) t.focus();
+    }
+  }
+  /* F007: the next meaningful action, stated right after a test. */
+  var nextTarget = null;
+  function nextStepHtml(rec, matches, stale) {
+    var c = inCase() ? cs() : null; nextTarget = null;
+    if (!c || S.phase === 'complete') return '';
+    var t;
+    if (c.record) { t = c.done ? 'Next: continue to the next stretch.' : 'Next: add your reflection about ' + c.record.label + '.'; nextTarget = c.done ? 'nextBtn' : 'reflFirst'; }
+    else if (rec.kind === 'reference') { t = 'Next: return to your own raft. This sample is only for comparison.'; nextTarget = 'grid'; }
+    else if (stale) { t = 'Next: run a new test of the raft you have now.'; nextTarget = 'testBtn'; }
+    else if (rec.kind === 'retest') { t = rec.result.pass ? 'Next: keep your earlier raft, or try a new design and test it.' : 'Next: redesign the working raft for this water, then run a test.'; nextTarget = rec.result.pass ? 'retainBtn' : 'grid'; }
+    else if (matches && rec.result.pass) { t = 'Next: record this raft as ' + STORY[S.phase].version + ', or keep tinkering.'; nextTarget = 'recordBtn'; }
+    else if (matches) { t = 'Next: change the flagged cells or crates, then run the test again.'; nextTarget = 'grid'; }
+    else { t = 'Next: return to the latest test or run a new one.'; nextTarget = 'testBtn'; }
+    return '<p class="nextstep small"><strong>' + t + '</strong> <button type="button" class="linkbtn" id="nextGo">Go there</button></p>';
+  }
+  function nextGo() {
+    var id = nextTarget, el = null;
+    if (id === 'grid') { var rec = viewedRecord(); var fc = rec && viewMatchesWorking(rec) ? (rec.result.checks.depth.failingCells.concat(rec.result.checks.capacity.failingCells)[0]) : null; select(fc ? fc.cell : S.selected, true); return; }
+    if (id === 'reflFirst') el = document.querySelector('input[name="refl"]'); else if (id) el = $(id);
+    if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); }
+  }
+  function renderRecord() {
+    var sec = $('recordSection');
+    if (!inCase()) { sec.classList.add('hidden'); return; }
+    var c = cs(), h = '';
+    var rec = viewedRecord();
+    var canRecord = !!rec && rec.kind === 'test' && viewMatchesWorking(rec) && rec.result.pass && !c.record;
+    if (!c.record && !canRecord) { sec.classList.add('hidden'); sec.innerHTML = ''; return; }
+    sec.classList.remove('hidden');
+    h += '<h2 id="recordTitle">' + STORY[S.phase].version + '</h2>';
+    if (!c.record) {
+      h += '<p>Test #' + rec.n + ' passed every check on the ' + esc(rec.caseName) + '. Record this exact raft as your <strong>' + STORY[S.phase].version + '</strong>? You can keep tinkering instead if you\'d like to try another idea first.</p>' +
+        '<button class="btn primary" type="button" id="recordBtn">Record as ' + STORY[S.phase].version + '</button>';
+    } else {
+      h += '<p><strong>' + c.record.label + '</strong> recorded from test #' + c.record.fromTest + (c.record.retained ? ' (you kept ' + esc(c.record.retainedFrom) + ' unchanged)' : '') + '.</p>';
+      if (!c.done) {
+        var q = REFLECT[S.phase];
+        h += '<fieldset><legend>' + q.q + '</legend>' + q.opts.map(function (o) {
+          return '<label class="choice"><input type="radio" name="refl" value="' + o[0] + '"> <span>' + o[1] + '</span></label>';
+        }).join('') + '<label for="reflText" class="small"><strong>In your own words</strong> (needed if you choose “Something else”)</label><textarea id="reflText" maxlength="500"></textarea></fieldset>' +
+          '<p id="reflMsg" class="small errtext"></p><button class="btn primary" type="button" id="reflBtn">Save my reflection</button>';
+      } else {
+        h += '<p class="small">Reflection saved: <em>' + esc(c.reflection.choiceText) + '</em>' + (c.reflection.text ? ' (“' + esc(c.reflection.text) + '”)' : '') + '</p>' +
+          '<button class="btn primary" type="button" id="nextBtn">' + (S.phase === 'A' ? 'Continue: deliver to the mill' : S.phase === 'B' ? 'Continue: the return run' : 'Earn my Float Ledger') + '</button>';
+      }
+    }
+    var keep = { refl: document.querySelector('input[name="refl"]:checked'), text: $('reflText') ? $('reflText').value : null };
+    sec.innerHTML = h;
+    if (keep.refl && document.querySelector('input[name="refl"][value="' + keep.refl.value + '"]')) document.querySelector('input[name="refl"][value="' + keep.refl.value + '"]').checked = true;
+    if (keep.text !== null && $('reflText')) $('reflText').value = keep.text;
+    if ($('recordBtn')) $('recordBtn').onclick = recordFromView;
+    if ($('reflBtn')) $('reflBtn').onclick = saveReflection;
+    if ($('nextBtn')) $('nextBtn').onclick = nextPhase;
+  }
+  function compareOptions() {
+    var opts = [{ v: 'working', t: S.phase === 'complete' ? 'Your final raft (as shown above)' : 'Your working raft (now)', d: S.design }];
+    R.CASE_IDS.forEach(function (k) { var c = S.cases[k]; if (c.record) opts.push({ v: 'rec' + k, t: c.record.label + (c.record.retained ? ' (kept ' + c.record.retainedFrom + ')' : '') + ', your recorded raft', d: c.record.design }); });
+    S.history.forEach(function (h) { if (h.kind === 'reference') opts.push({ v: 'hist' + h.n, t: h.subject, d: h.design, ref: true }); });
+    return opts;
+  }
+  var cmpSel = { a: null, b: null, userA: false, userB: false };
+  function renderCompare() {
+    var opts = compareOptions();
+    var fill = function (sel, cur, fallback) {
+      var v = opts.some(function (o) { return o.v === cur; }) ? cur : fallback;
+      sel.innerHTML = opts.map(function (o) { return '<option value="' + o.v + '"' + (o.v === v ? ' selected' : '') + '>' + esc(o.t) + '</option>'; }).join('');
+      return v;
+    };
+    var defA = opts.length > 1 ? opts[opts.length > 2 ? opts.length - 1 : 1].v : 'working';
+    // Prefer comparing the most recent recorded raft against the working raft.
+    var recs = opts.filter(function (o) { return o.v.indexOf('rec') === 0; });
+    if (recs.length) defA = recs[recs.length - 1].v;
+    cmpSel.a = fill($('cmpA'), cmpSel.userA ? cmpSel.a : defA, defA);
+    cmpSel.b = fill($('cmpB'), cmpSel.userB ? cmpSel.b : 'working', 'working');
+    var A = opts.filter(function (o) { return o.v === cmpSel.a; })[0], B = opts.filter(function (o) { return o.v === cmpSel.b; })[0];
+    var revealed = R.CASE_IDS.filter(function (k) { return S.phase === 'complete' || k <= S.phase; });
+    if (!inCase() && S.phase !== 'complete') revealed = ['A'];
+    var h = '';
+    if (A.ref || B.ref) h += '<p class="refbanner small">A reference prototype is Odalys\'s labelled sample, not your work.</p>';
+    if (A.v === B.v) h += '<p class="small muted">Both choices are the same raft. Pick two different rafts to see what changed.</p>';
+    var diffs = [];
+    R.CELL_IDS.forEach(function (id) {
+      var x = A.d.cells[id], y = B.d.cells[id];
+      if (x.bundles !== y.bundles || x.cargo !== y.cargo) diffs.push('<tr><th scope="row">' + id + '</th><td>' + (x.bundles === 2 ? 'double (depth 2)' : 'single (depth 1)') + ', ' + cargoWord(x.cargo) + '</td><td>' + (y.bundles === 2 ? 'double (depth 2)' : 'single (depth 1)') + ', ' + cargoWord(y.cargo) + '</td></tr>');
+    });
+    h += '<h3>Cells that differ (' + diffs.length + ' of 12)</h3>';
+    h += diffs.length ? '<div class="tablewrap"><table><caption class="sr">Cell differences</caption><thead><tr><th scope="col">Cell</th><th scope="col">' + esc(A.t) + '</th><th scope="col">' + esc(B.t) + '</th></tr></thead><tbody>' + diffs.join('') + '</tbody></table></div>' : '<p class="small">No cells differ.</p>';
+    var row = function (o) {
+      var t = colTotals(o.d);
+      return '<tr><th scope="row">' + esc(o.t) + '</th><td>' + bundlesUsed(o.d) + ' of 18</td><td>L ' + t.L + ' / M ' + t.M + ' / R ' + t.R + '</td>' +
+        revealed.map(function (k) { var r = R.evaluate(o.d, k); return '<td>' + (r.pass ? '✓ PASS' : '✗ FAIL: ' + esc(failList(r).join(' '))) + '</td>'; }).join('') + '</tr>';
+    };
+    h += '<h3>How each raft does on the water you have seen</h3><div class="tablewrap"><table><caption class="sr">Results by stretch</caption><thead><tr><th scope="col">Raft</th><th scope="col">Bundles</th><th scope="col">Loads</th>' +
+      revealed.map(function (k) { return '<th scope="col">' + R.CASES[k].name + '</th>'; }).join('') + '</tr></thead><tbody>' + row(A) + (A.v !== B.v ? row(B) : '') + '</tbody></table></div>';
+    h += '<p class="small muted">Using fewer bundles is not a requirement. Any raft that passes every check is a good design.</p>';
+    $('compareBody').innerHTML = h;
+  }
+  function renderHistory() {
+    var list = $('historyList');
+    if (!S.history.length) { list.innerHTML = '<li class="muted">No tests yet.</li>'; return; }
+    list.innerHTML = S.history.slice().reverse().map(function (h) {
+      return '<li><strong>#' + h.n + '</strong> <span>Case ' + h.caseId + ' · ' + esc(h.caseName) + '</span> <span>' + esc(h.subject) + '</span> ' +
+        (h.kind === 'reference' ? '<span class="tag ref">REFERENCE</span> ' : '') +
+        '<span class="tag ' + (h.result.pass ? 'pass' : 'fail') + '">' + (h.result.pass ? 'PASSED' : 'DID NOT PASS') + '</span>' +
+        (h.prediction ? ' <span class="small muted">predicted: ' + PRED_WORD[h.prediction.choice] + '</span>' : '') +
+        ' <button type="button" class="linkbtn" data-hist="' + h.n + '">View test #' + h.n + '</button></li>';
+    }).join('');
+    list.querySelectorAll('[data-hist]').forEach(function (b) { b.onclick = function () { showRecord(+b.getAttribute('data-hist')); }; });
+  }
+  function renderEditability() {
+    var en = editable();
+    ['bSingle', 'bDouble', 'bApple', 'bHoney', 'bMove', 'bRemove', 'bUndo'].forEach(function (id) { $(id).setAttribute('aria-disabled', en ? 'false' : 'true'); });
+    $('bCancel').setAttribute('aria-disabled', S.carrying ? 'false' : 'true');
+    $('bMove').innerHTML = (S.carrying ? 'Put crate here' : 'Move crate') + ' <kbd>M</kbd>';
+  }
+  function renderAll() {
+    var playing = S.phase !== 'intro';
+    $('opening').classList.toggle('hidden', playing);
+    $('playArea').classList.toggle('hidden', !playing);
+    $('ledgerSection').classList.toggle('hidden', S.phase !== 'complete');
+    if (!playing) return;
+    validateCarry();
+    var complete = S.phase === 'complete';
+    // F002: at completion the workshop becomes a labelled, read-only final snapshot on Return Run water.
+    ['waterHead', 'conditions', 'critDetails', 'toolbar', 'feedback', 'keysHelp', 'meters', 'mDock', 'resultSection'].forEach(function (id) { $(id).classList.toggle('hidden', complete); });
+    $('workshopTitle').textContent = complete ? 'Final snapshot: ' + (S.cases.C.record ? S.cases.C.record.label : 'your raft') + ' on the Return Run water' : 'Your raft workshop';
+    if (complete) {
+      $('caseTitle').textContent = 'Journey complete';
+      $('caseStory').innerHTML = '<p><strong>Odalys:</strong> “The harvest reached the mill and came home again. Your ledger tells the whole true story.”</p>';
+      $('lockNote').textContent = 'This is your recorded ' + S.cases.C.record.label + ' shown on the Return Run water (Left 3, Middle 3, Right 1 hand). Every stretch is finished, and nothing here needs testing. Reset to build a new raft from scratch.';
+      $('conditions').innerHTML = '';
+      $('steps').innerHTML = '<li class="done">Upper Pool</li><li class="done">Mill Shallows</li><li class="done">Return Run</li><li aria-current="step">Float Ledger</li>';
+      $('ledgerText').textContent = S.ledgerText;
+    } else renderCaseHead();
+    renderGrid(); renderSelInfo(); renderFeedback(); renderMeters(); renderEditability();
+    renderPrior(); renderPredict(); renderResult(); renderRecord(); renderCompare(); renderHistory();
+    if (S.phase === 'complete') { $('predSection').classList.add('hidden'); $('recordSection').classList.add('hidden'); $('priorSection').classList.add('hidden'); }
+  }
+
+  /* ---------- Selection & keyboard ---------- */
+  function select(id, focus) {
+    S.selected = id;
+    renderGrid(); renderSelInfo();
+    if (focus) { var el = $('cell-' + id); if (el) el.focus(); }
+  }
+  $('raft').addEventListener('click', function (e) {
+    var cell = e.target.closest('[data-cell]'); if (!cell) return;
+    select(cell.getAttribute('data-cell'), true);
+  });
+  $('raft').addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var cell = e.target.closest('[data-cell]'); if (!cell) return;
+    var id = S.selected, col = R.COLS.indexOf(id.charAt(0)), row = +id.charAt(1);
+    var k = e.key, handled = true;
+    if (k === 'ArrowLeft') col = Math.max(0, col - 1);
+    else if (k === 'ArrowRight') col = Math.min(2, col + 1);
+    else if (k === 'ArrowUp') row = Math.max(1, row - 1);
+    else if (k === 'ArrowDown') row = Math.min(4, row + 1);
+    else if (k === 'Home') col = 0;
+    else if (k === 'End') col = 2;
+    else handled = false;
+    if (handled) { e.preventDefault(); select(R.COLS[col] + row, true); return; }
+    var lk = k.length === 1 ? k.toLowerCase() : k;
+    var acts = { '1': function () { setBundles(1); }, '2': function () { setBundles(2); }, 'a': function () { placeCargo('apple'); }, 'h': function () { placeCargo('honey'); },
+      'x': removeCargo, 'm': moveKey, 'u': undo, 't': runTest,
+      'Enter': function () { if (S.carrying) moveKey(); },
+      'i': function () { var t = $('resultTitle'); t.scrollIntoView({ block: 'nearest' }); t.focus(); },
+      'c': function () { var t = $('compareTitle'); t.scrollIntoView({ block: 'nearest' }); t.focus(); } };
+    if (acts[lk]) { e.preventDefault(); acts[lk](); }
+  });
+  $('bSingle').onclick = function () { setBundles(1); };
+  $('bDouble').onclick = function () { setBundles(2); };
+  $('bApple').onclick = function () { placeCargo('apple'); };
+  $('bHoney').onclick = function () { placeCargo('honey'); };
+  $('bMove').onclick = moveKey;
+  $('bRemove').onclick = removeCargo;
+  $('bUndo').onclick = undo;
+  $('bCancel').onclick = cancelMove;
+  // F010: Escape cancels a pending move from anywhere, except inside text fields/selects or the reset dialog.
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !S.carrying || e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target, tag = t && t.tagName;
+    if (tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && t.type !== 'radio' && t.type !== 'checkbox') || $('resetConfirm').open) return;
+    e.preventDefault(); cancelMove();
+  });
+  $('testBtn').onclick = runTest;
+  $('compareBtn').onclick = function () { $('compareTitle').scrollIntoView({ block: 'start' }); $('compareTitle').focus(); };
+  $('cmpA').onchange = function () { cmpSel.a = this.value; cmpSel.userA = true; renderCompare(); };
+  $('cmpB').onchange = function () { cmpSel.b = this.value; cmpSel.userB = true; renderCompare(); };
+  document.querySelectorAll('input[name="pred"]').forEach(function (i) { i.addEventListener('change', function () { syncPrediction(); renderPredict(); }); });
+  $('predReason').addEventListener('input', syncPrediction);
+  $('startBtn').onclick = function () {
+    S.phase = 'A'; resetPredictionInputs(); renderAll(); $('caseTitle').focus();
+    announce('Case A, Upper Pool. ' + waterSentence('A') + ' Twelve single bundles are ready. All six crates are on the dock.');
+  };
+  $('dlBtn').onclick = function () {
+    var blob = new Blob([S.ledgerText], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'reedmarrow-float-ledger.txt';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    announce('Ledger download started.');
+  };
+  // F001: ledger-only printing. The class stays on until the print is finished (afterprint or the print media query ending),
+  // so browsers whose print() returns before printing still render the ledger. Screen styles are unaffected by the class.
+  function endLedgerPrint() { document.body.classList.remove('print-ledger'); }
+  $('printBtn').onclick = function () {
+    document.body.classList.add('print-ledger');
+    announce('Opening the print dialog for your ledger.');
+    window.print();
+  };
+  window.addEventListener('afterprint', endLedgerPrint);
+  if (window.matchMedia) {
+    var pmq = window.matchMedia('print');
+    var onPm = function (ev) { if (!ev.matches) endLedgerPrint(); };
+    if (pmq.addEventListener) pmq.addEventListener('change', onPm); else if (pmq.addListener) pmq.addListener(onPm);
+  }
+  // F004: native modal dialog. Starts on the safe "No" button, keeps Tab/Shift+Tab inside, Escape cancels, focus returns to the Reset button.
+  var dlg = $('resetConfirm');
+  var fallbackOpen = false;
+  function openReset() {
+    endCarry(); renderAll();
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else { dlg.setAttribute('open', ''); fallbackOpen = true; $('main').inert = true; document.querySelector('header.site').inert = true; }
+    $('resetNo').focus();
+  }
+  function closeReset() {
+    if (fallbackOpen) { dlg.removeAttribute('open'); fallbackOpen = false; $('main').inert = false; document.querySelector('header.site').inert = false; }
+    else if (dlg.open) dlg.close();
+  }
+  function cancelReset() { closeReset(); $('resetBtn').focus(); announce('Reset cancelled. Your progress is unchanged.'); }
+  $('resetBtn').onclick = openReset;
+  $('resetNo').onclick = cancelReset;
+  dlg.addEventListener('cancel', function (e) { e.preventDefault(); cancelReset(); });   // Escape
+  dlg.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { e.preventDefault(); cancelReset(); return; }
+    if (e.key !== 'Tab') return;
+    var f = [$('resetNo'), $('resetYes')], i = f.indexOf(document.activeElement);
+    e.preventDefault();
+    f[(i + (e.shiftKey ? f.length - 1 : 1) + f.length) % f.length].focus();
+  });
+  $('resetYes').onclick = function () {
+    closeReset();
+    S = newState(); cmpSel = { a: null, b: null, userA: false, userB: false }; feedback = { text: '', kind: '' };
+    resetPredictionInputs();
+    renderAll(); $('startBtn').focus();
+    announce('Everything was reset. A fresh raft waits at the willow door.');
+  };
+
+  /* ---------- Read-only review hook (independent automated inspection) ----------
+     Returns defensive deep copies only. There is no setter, no completion switch
+     and no constraint editor. The rules object is deeply frozen. */
+  var hook = Object.freeze({
+    version: 'DQ-GRD-FOR-ED-001 R1',
+    rules: function () { return clone({ cells: R.CELL_IDS, bundles: R.BUNDLES, cargo: R.CARGO, budget: R.BUNDLE_BUDGET, balanceLimit: R.BALANCE_LIMIT, cases: R.CASES }); },
+    // Invalid input (unknown/inherited case names, non-strings, malformed or non-serialisable designs) returns the normal
+    // structured pass:false result; it never throws and never touches game state.
+    evaluate: function (design, caseId) {
+      var copy; try { copy = clone(design === undefined ? null : design); } catch (err) { copy = null; }
+      return clone(R.evaluate(copy, typeof caseId === 'string' ? caseId : null));
+    },
+    getState: function () {
+      return clone({ phase: S.phase, selected: S.selected, carrying: S.carrying, design: S.design, undoDepth: S.undo.length, viewing: S.view, viewingMatchesWorkingRaft: viewMatchesWorking(viewedRecord()),
+        cases: S.cases, complete: S.phase === 'complete' && allComplete() });
+    },
+    getHistory: function () { return clone(S.history); },
+    getLedgerText: function () { return S.phase === 'complete' ? S.ledgerText : null; }
+  });
+  try { Object.defineProperty(window, 'ReedmarrowReview', { value: hook, writable: false, configurable: false, enumerable: false }); } catch (err) { /* hook unavailable; game unaffected */ }
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
